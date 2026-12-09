@@ -1,0 +1,11 @@
+# A normal, decorated window that shows up in the task bar, so it can be
+# found on a KDE desktop (the default is an undecorated dock at 0,0 that
+# hides behind panels).
+window_type normal
+decorations all
+skip_taskbar false
+sticky false
+window_strut none
+geometry 4x1+300+300
+icon_size 32
+background "#dddddd"

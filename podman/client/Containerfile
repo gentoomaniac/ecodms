@@ -19,3 +19,5 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/*
 
 ENV LANG=de_DE.UTF-8
+
+COPY stalonetrayrc /etc/stalonetrayrc

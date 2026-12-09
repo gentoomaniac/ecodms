@@ -56,7 +56,7 @@ podman run -d --rm --name "$NAME" \
 	-e LIBGL_ALWAYS_SOFTWARE=1 \
 	-e QT_QPA_PLATFORM=xcb -e LD_LIBRARY_PATH="$APP" \
 	-w "$APP" \
-	"$IMAGE" sh -c 'stalonetray --geometry 4x1 --icon-size 32 & sleep 1; exec ./ecodmssinglesignon' >/dev/null
+	"$IMAGE" sh -c 'stalonetray -c /etc/stalonetrayrc & sleep 1; exec ./ecodmssinglesignon' >/dev/null
 
 echo "Tray window started. Right-click the ecoDMS icon in it, connect to"
 echo "127.0.0.1 port 17001, then run $0 again to open the client."
