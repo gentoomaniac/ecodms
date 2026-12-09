@@ -1,0 +1,36 @@
+#!/bin/sh
+# Run the official ecoDMS server image for local tests.
+# Usage: bin/ecodms-server up|down|logs|status|reset
+set -eu
+
+IMAGE=docker.io/ecodms/ecodms:26.01-04
+NAME=ecodms-server
+DATA="${ECODMS_DATA:-$HOME/.cache/ecodms-work/server}"
+DIRS="data scaninput backup restore fileimport fileimport_move"
+
+up() {
+	for d in $DIRS; do mkdir -p "$DATA/$d"; done
+	# Ports: 17001 server (client connections), 17004 API/web, 17005 web client.
+	podman run -d --name "$NAME" \
+		-p 127.0.0.1:17001:17001 -p 127.0.0.1:17004:8080 -p 127.0.0.1:17005:8180 \
+		-v "$DATA/data:/srv/data" \
+		-v "$DATA/scaninput:/srv/scaninput" \
+		-v "$DATA/backup:/srv/backup" \
+		-v "$DATA/restore:/srv/restore" \
+		-v "$DATA/fileimport:/srv/fileimport" \
+		-v "$DATA/fileimport_move:/srv/fileimport_move" \
+		"$IMAGE"
+}
+
+case "${1:-}" in
+up) up ;;
+down) podman rm -f "$NAME" ;;
+logs) podman logs -f "$NAME" ;;
+status) podman ps -a --filter "name=^$NAME\$" ;;
+reset)
+	podman rm -f "$NAME" 2>/dev/null || true
+	# The server writes files as container users; podman unshare can remove them.
+	podman unshare rm -rf "$DATA"
+	;;
+*) echo "usage: $0 up|down|logs|status|reset" >&2; exit 2 ;;
+esac
