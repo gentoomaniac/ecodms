@@ -23,8 +23,10 @@ mkdir -p -m 700 "$HOME_DIR/.xdg-runtime"
 # XDG_RUNTIME_DIR must be a private 0700 directory owned by the user; a
 # podman tmpfs would be root-owned, so use a directory in the client home.
 # Client settings and caches persist in $HOME_DIR between runs.
-# The vendor's ecodmsclient.sh starts the client in the background and
-# exits, which would end the container, so run the binary directly.
+# The vendor's .sh launchers start their program in the background and
+# exit, which would end the container, so run the binaries directly: the
+# ConnectionsManager (ecodmssinglesignon), through which the client logs
+# in, in the background, and the client in the foreground.
 exec podman run --rm --name ecodms-client \
 	--network host --userns keep-id --user "$(id -u):$(id -g)" \
 	-e DISPLAY -e HOME=/home/ecodms -e QT_X11_NO_MITSHM=1 \
@@ -36,4 +38,4 @@ exec podman run --rm --name ecodms-client \
 	-e LIBGL_ALWAYS_SOFTWARE=1 \
 	-e QT_QPA_PLATFORM=xcb -e LD_LIBRARY_PATH=/opt/ecodms/ecodmsclient \
 	-w /opt/ecodms/ecodmsclient \
-	"$IMAGE" ./ecodmsclient
+	"$IMAGE" sh -c './ecodmssinglesignon & exec ./ecodmsclient'
