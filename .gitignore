@@ -1,0 +1,2 @@
+# SSH key pair for pushing to GitHub (deploy key); never commit it
+.ssh/
