@@ -2,6 +2,7 @@
 # Matches the Ubuntu 24.04 base of the official server image.
 # desktop-file-utils: the client postinst calls update-desktop-database.
 # libsane1: the client binary links it but the package does not depend on it.
+# stalonetray: holds the ConnectionsManager tray icon (no host D-Bus in here).
 FROM docker.io/library/ubuntu:24.04
 
 ARG ECODMS_REPO=https://www.ecodms.de/ecodms_260164/noble
@@ -13,7 +14,7 @@ RUN apt-get update \
  && echo "deb [trusted=yes] ${ECODMS_REPO} /" > /etc/apt/sources.list.d/ecodms.list \
  && apt-get update \
  && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-      desktop-file-utils libsane1 ecodmsclient fonts-dejavu locales \
+      desktop-file-utils libsane1 stalonetray ecodmsclient fonts-dejavu locales \
  && sed -i 's/^# *\(de_DE.UTF-8\)/\1/' /etc/locale.gen && locale-gen \
  && rm -rf /var/lib/apt/lists/*
 

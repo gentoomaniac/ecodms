@@ -1,17 +1,31 @@
 #!/bin/sh
-# Start the ecoDMS desktop client in a container, shown on the host's
-# X server (XWayland on a Wayland session). Connects to bin/ecodms-server
-# on localhost:17001.
+# Run the ecoDMS desktop client in a container, shown on the host's X server
+# (XWayland on a Wayland session). Connects to bin/ecodms-server on
+# localhost:17001.
+#
 # Usage: bin/ecodms-client [build]
+#   First call: starts the container with a small tray window holding the
+#   ConnectionsManager icon. Right-click the icon, connect to the server,
+#   then call this script again.
+#   Later calls: open the client inside the running container.
+#   Quitting the ConnectionsManager stops the container and the client.
 set -eu
 
 IMAGE=localhost/ecodms-client:26.01
+NAME=ecodms-client
 HERE=$(dirname "$0")/..
 HOME_DIR="${ECODMS_CLIENT_HOME:-$HOME/.cache/ecodms-work/client-home}"
+APP=/opt/ecodms/ecodmsclient
 
 if [ "${1:-}" = build ] || ! podman image exists "$IMAGE"; then
 	podman build -t "$IMAGE" "$HERE/podman/client"
 	[ "${1:-}" = build ] && exit 0
+fi
+
+if [ "$(podman inspect --type container -f '{{.State.Running}}' "$NAME" 2>/dev/null)" = true ]; then
+	# The vendor's ecodmsclient.sh would background the client and exit;
+	# podman exec -d does the same without the script.
+	exec podman exec -d -w "$APP" "$NAME" ./ecodmsclient
 fi
 
 : "${DISPLAY:?DISPLAY is not set}"
@@ -20,14 +34,18 @@ mkdir -p -m 700 "$HOME_DIR/.xdg-runtime"
 
 # No GPU is passed through (no /dev/dri), so Mesa cannot load radeonsi and
 # logs glx errors; LIBGL_ALWAYS_SOFTWARE selects the software rasteriser.
+#
 # XDG_RUNTIME_DIR must be a private 0700 directory owned by the user; a
 # podman tmpfs would be root-owned, so use a directory in the client home.
 # Client settings and caches persist in $HOME_DIR between runs.
-# The vendor's .sh launchers start their program in the background and
-# exit, which would end the container, so run the binaries directly: the
-# ConnectionsManager (ecodmssinglesignon), through which the client logs
-# in, in the background, and the client in the foreground.
-exec podman run --rm --name ecodms-client \
+#
+# The client only works once the ConnectionsManager (ecodmssinglesignon) is
+# connected to a server. The ConnectionsManager has no window, only a tray
+# icon, and without the host's D-Bus that icon cannot reach the desktop
+# panel. So stalonetray provides an X11 tray window inside the container,
+# and the ConnectionsManager is the main process: the container lives as
+# long as it does.
+podman run -d --rm --name "$NAME" \
 	--network host --userns keep-id --user "$(id -u):$(id -g)" \
 	-e DISPLAY -e HOME=/home/ecodms -e QT_X11_NO_MITSHM=1 \
 	${XAUTHORITY:+-e XAUTHORITY=/tmp/.Xauthority -v "$XAUTHORITY:/tmp/.Xauthority:ro"} \
@@ -36,6 +54,9 @@ exec podman run --rm --name ecodms-client \
 	--shm-size 512m \
 	-e XDG_RUNTIME_DIR=/home/ecodms/.xdg-runtime \
 	-e LIBGL_ALWAYS_SOFTWARE=1 \
-	-e QT_QPA_PLATFORM=xcb -e LD_LIBRARY_PATH=/opt/ecodms/ecodmsclient \
-	-w /opt/ecodms/ecodmsclient \
-	"$IMAGE" sh -c './ecodmssinglesignon & exec ./ecodmsclient'
+	-e QT_QPA_PLATFORM=xcb -e LD_LIBRARY_PATH="$APP" \
+	-w "$APP" \
+	"$IMAGE" sh -c 'stalonetray --geometry 4x1 --icon-size 32 & sleep 1; exec ./ecodmssinglesignon' >/dev/null
+
+echo "Tray window started. Right-click the ecoDMS icon in it, connect to"
+echo "127.0.0.1 port 17001, then run $0 again to open the client."
