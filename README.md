@@ -88,6 +88,23 @@ podman exec -it -e PGPASSWORD=eco ecodms-server sh -c \
   'PG=$(ls -d /usr/lib/postgresql/*/bin | tail -1); $PG/psql -h 127.0.0.1 -p 17002 -U ecosims ecodms'
 ```
 
+## Testing templates against the server
+
+`tools/test_templates.py CASES.json...` drops each document of a case file
+into the scan input folder, waits until the server has archived it, and
+compares the classification rows with the values you expect: a list of
+`{"pdf": ..., "rows": 1, "expect": {name: value}}`, where a name is a custom
+attribute or a built-in column (`bemerkung`, `docart`, `mainfolder`, `folder`,
+`Datum`) and a value is a text, `"any"` or `"empty"`. A documented example with
+made-up values is `tools/examples/cases.json`. The run prints a table per
+document and exits with status 1 on any mismatch or timeout. Every case needs
+its own file (documents are found again by their checksum), and the documents
+stay in the archive afterwards.
+
+**Keep real cases out of the repository:** the invoices and their numbers are
+personal data. Put them under `~/.cache/ecodms-work/template-cases/` and give
+the path as an argument.
+
 ## Using Docker instead of podman
 
 The scripts are written for rootless podman. With Docker, run the same
@@ -158,7 +175,7 @@ those.
 |---|---|
 | `bin/` | Scripts that run the server and the client |
 | `podman/client/` | Client image: Containerfile and tray window config |
-| `tools/` | Python scripts that create custom attributes and templates in the database, and the template codec with its tests |
+| `tools/` | Python scripts that create custom attributes and templates in the database, test them against the server, and the template codec with its tests |
 | `docs/` | Findings about the ecoDMS database, the template format and custom attributes |
 
 ## Kurzanleitung (Deutsch)
@@ -203,6 +220,15 @@ und `pdftotext` (poppler). Die Tabelle unter „Requirements“ oben nennt die D
 6. Testen: eine passende PDF nach `~/.cache/ecodms-work/server/scaninput/`
    kopieren. Nach etwa 30 Sekunden steht das Ergebnis in
    `classify01.klassifizierung` (Spalte `changeid` = `ScanInput`).
+
+7. Vorlagen prüfen: `tools/test_templates.py FAELLE.json...` kopiert jede PDF
+   aus der Fallliste in den Scan-Ordner, wartet bis der Server sie archiviert
+   hat und vergleicht die Felder mit den erwarteten Werten (ein Beispiel mit
+   erfundenen Werten: `tools/examples/cases.json`). Bei einer Abweichung oder
+   Zeitüberschreitung endet das Programm mit Fehlerstatus. Jede PDF darf nur
+   einmal vorkommen, und die Dokumente bleiben danach im Archiv. Echte
+   Rechnungen und ihre Werte gehören nicht ins Repository, sondern nach
+   `~/.cache/ecodms-work/template-cases/`.
 
 Für ein Produktivsystem gibt es einen eigenen Plan mit Risiken und
 Sicherungen: [docs/production-plan.md](docs/production-plan.md).
