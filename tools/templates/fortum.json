@@ -1,0 +1,15 @@
+{
+  "name": "Fortum",
+  "keywords": ["Faktura från Fortum", "Faktura- och OCR-nummer", "!REGEX:tillhanda senast:"],
+  "remark": "Fortum Rechnung",
+  "attributes": {
+    "Rechnungsnummer": {"box": [453.5, 64.8, 548, 76.4]},
+    "Rechnungsdatum": {"box": [399.2, 52.8, 520, 64.6]},
+    "Fälligkeitsdatum": {"box": [466, 273.5, 533, 288.5]},
+    "Betrag": {"box": [20, 298, 195, 334]},
+    "Zeitraum": {"box": [380, 242, 533, 257.5]},
+    "OCR-Nummer": {"box": [427, 305, 533, 320]},
+    "Kundnummer": {"box": [397, 76.8, 445, 88.8]},
+    "Lieferant": {"fixed": "Fortum"}
+  }
+}
