@@ -12,11 +12,10 @@ surrounds the customer number of a Fortum invoice.
 """
 
 import argparse
-import base64
 import uuid
 
 import ecodms_template
-from ecodms_db import run_sql
+import template_store
 from ecodms_template import FormField, Template
 
 TEMPLATE_NAME = "Fortum Test"
@@ -38,11 +37,6 @@ FIXED_FLAGS = bytes.fromhex("0000010000010100010000")
 # docs/template-format.md.
 PAGE_IMAGE_HEIGHT = 2500
 A4_HEIGHT_POINTS = 841.89
-USERDATA_CATEGORY = "classifyTemplate"
-
-
-def b64(text):
-    return base64.b64encode(text.encode()).decode()
 
 
 def box_to_field_geometry(x0, y0, x1, y1):
@@ -88,26 +82,12 @@ def main():
     args = parser.parse_args()
     box = tuple(float(number) for number in args.box.split(","))
 
-    attributes = [row[0] for row in run_sql("SELECT name FROM public.dynattribute ORDER BY id;")]
+    attributes = template_store.attribute_names()
     if ATTRIBUTE_NAME not in attributes:
         raise SystemExit(f"custom attribute {ATTRIBUTE_NAME!r} is missing, run create_attribute.py first")
-    stored = ecodms_template.encode_stored(build_template(attributes, box)).decode()
-
-    sql_variables = {"id": b64(TEMPLATE_NAME), "category": b64(USERDATA_CATEGORY), "data": stored}
-    exists = run_sql("SELECT 1 FROM classify01.userdata WHERE id = :'id' AND category = :'category';", **sql_variables)
-    if exists and not args.replace:
-        raise SystemExit(f"template {TEMPLATE_NAME!r} exists already, use --replace")
-    if exists:
-        run_sql(
-            "UPDATE classify01.userdata SET data = convert_to(:'data', 'UTF8') WHERE id = :'id' AND category = :'category';",
-            **sql_variables,
-        )
-    else:
-        run_sql(
-            "INSERT INTO classify01.userdata (id, category, data) VALUES (:'id', :'category', convert_to(:'data', 'UTF8'));",
-            **sql_variables,
-        )
-    print(f"{'replaced' if exists else 'created'} template {TEMPLATE_NAME!r}")
+    template = build_template(attributes, box)
+    result = template_store.save_template(TEMPLATE_NAME, template, args.replace)
+    print(f"{result} template {TEMPLATE_NAME!r}")
 
 
 if __name__ == "__main__":
