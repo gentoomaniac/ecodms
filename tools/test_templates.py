@@ -35,13 +35,16 @@ from ecodms_db import run_sql
 
 SCAN_INPUT = Path.home() / ".cache/ecodms-work/server/scaninput"
 POLL_SECONDS = 4
-# Rows of one document are written together, but allow for stragglers.
-SETTLE_SECONDS = 6
+# The rows of one document (one per matching template) appear within moments.
+SETTLE_SECONDS = 3
+SETTLE_LIMIT_SECONDS = 30
 COLUMN_ALIASES = {"Datum": "cdate"}
 
 
 def validate_case(case, columns):
     """Return what is wrong with a case, as a list of messages."""
+    if not isinstance(case, dict):
+        return ["a case must be a JSON object"]
     errors = [f'missing "{key}"' for key in ("pdf", "expect") if key not in case]
     if errors:
         return errors
@@ -103,12 +106,54 @@ def find_archived_document(checksum, after_id):
 
 def classification_rows(document_id):
     """Return the klassifizierung rows of the document as dicts keyed by column, oldest first."""
+    # '|' separates the columns of run_sql's output; JSON can escape it.
     rows = run_sql(
-        "SELECT row_to_json(k) FROM classify01.docs d JOIN classify01.klassifizierung k ON k.kid = d.kid "
-        "WHERE d.docid = :document_id ORDER BY k.kid;",
+        "SELECT replace(row_to_json(k)::text, '|', '\\u007c') FROM classify01.docs d "
+        "JOIN classify01.klassifizierung k ON k.kid = d.kid WHERE d.docid = :document_id ORDER BY k.kid;",
         document_id=document_id,
     )
-    return [json.loads("|".join(row)) for row in rows]
+    return [json.loads(row[0]) for row in rows]
+
+
+def wait_for_stable_rows(document_id):
+    """Return the classification rows once two reads in a row give the same number of rows."""
+    rows = classification_rows(document_id)
+    deadline = time.monotonic() + SETTLE_LIMIT_SECONDS
+    while time.monotonic() < deadline:
+        time.sleep(SETTLE_SECONDS)
+        again = classification_rows(document_id)
+        if rows and len(again) == len(rows):
+            return again
+        rows = again
+    return rows
+
+
+def load_cases(case_files, columns):
+    """Read and validate the case files. Returns (cases, errors); each case gets "label", "path" and "checksum"."""
+    cases = []
+    errors = []
+    for case_file in case_files:
+        try:
+            loaded = json.loads(case_file.read_text())
+        except (OSError, ValueError) as error:
+            errors.append(f"{case_file.name}: can't read as JSON: {error}")
+            continue
+        if not isinstance(loaded, list):
+            errors.append(f"{case_file.name}: must be a JSON list of cases")
+            continue
+        for number, case in enumerate(loaded, 1):
+            label = f"{case_file.name} case {number}"
+            problems = validate_case(case, columns)
+            if not problems:
+                case["path"] = (case_file.parent / case["pdf"]).resolve()
+                if case["path"].is_file():
+                    case["checksum"] = md5_base64(case["path"])
+                    case["label"] = f"{label} ({case['pdf']})"
+                    cases.append(case)
+                else:
+                    problems.append(f"{case['pdf']} not found")
+            errors += [f"{label}: {problem}" for problem in problems]
+    return cases, errors
 
 
 def main():
@@ -118,20 +163,7 @@ def main():
     args = parser.parse_args()
 
     columns = column_names()
-    cases = []
-    errors = []
-    for case_file in args.case_files:
-        for number, case in enumerate(json.loads(case_file.read_text()), 1):
-            problems = validate_case(case, columns)
-            case_errors = [f"{case_file.name} case {number}: {problem}" for problem in problems]
-            if not case_errors:
-                case["path"] = (case_file.parent / case["pdf"]).resolve()
-                if not case["path"].is_file():
-                    case_errors.append(f"{case_file.name} case {number}: {case['pdf']} not found")
-                else:
-                    case["checksum"] = md5_base64(case["path"])
-            errors += case_errors
-            cases.append(case)
+    cases, errors = load_cases(args.case_files, columns)
     checksums = [case["checksum"] for case in cases if "checksum" in case]
     if len(set(checksums)) != len(checksums):
         errors.append("two cases use the same file content, they can't be told apart in the archive")
@@ -145,18 +177,17 @@ def main():
     deadline = time.monotonic() + args.timeout * len(cases)
     failed = 0
     for case in cases:
-        print(f"\n{case['pdf']}")
+        print(f"\n{case['label']}")
         document_id = None
         while document_id is None and time.monotonic() < deadline:
             document_id = find_archived_document(case["checksum"], after_id)
             if document_id is None:
                 time.sleep(POLL_SECONDS)
         if document_id is None:
-            print("  TIMEOUT: not archived")
+            print(f"  TIMEOUT: {case['label']} was not archived")
             failed += 1
             continue
-        time.sleep(SETTLE_SECONDS)
-        actual_rows = classification_rows(document_id)
+        actual_rows = wait_for_stable_rows(document_id)
         expected_rows = case.get("rows", 1)
         ok = len(actual_rows) == expected_rows
         print(f"  document {document_id}: {len(actual_rows)} row(s), expected {expected_rows}: {'OK' if ok else 'WRONG'}")

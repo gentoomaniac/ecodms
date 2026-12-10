@@ -96,7 +96,7 @@ compares the classification rows with the values you expect: a list of
 `{"pdf": ..., "rows": 1, "expect": {name: value}}`, where a name is a custom
 attribute or a built-in column (`bemerkung`, `docart`, `mainfolder`, `folder`,
 `Datum`) and a value is a text, `"any"` or `"empty"`. A documented example with
-made-up values is `tools/examples/cases.json`. The run prints a table per
+made-up values is `tools/examples/cases.json` (it needs your own PDF named `example-invoice.pdf` next to it). The run prints a table per
 document and exits with status 1 on any mismatch or timeout. Every case needs
 its own file (documents are found again by their checksum), and the documents
 stay in the archive afterwards.
@@ -224,7 +224,7 @@ und `pdftotext` (poppler). Die Tabelle unter „Requirements“ oben nennt die D
 7. Vorlagen prüfen: `tools/test_templates.py FAELLE.json...` kopiert jede PDF
    aus der Fallliste in den Scan-Ordner, wartet bis der Server sie archiviert
    hat und vergleicht die Felder mit den erwarteten Werten (ein Beispiel mit
-   erfundenen Werten: `tools/examples/cases.json`). Bei einer Abweichung oder
+   erfundenen Werten: `tools/examples/cases.json`, dazu braucht man eine eigene PDF `example-invoice.pdf` daneben). Bei einer Abweichung oder
    Zeitüberschreitung endet das Programm mit Fehlerstatus. Jede PDF darf nur
    einmal vorkommen, und die Dokumente bleiben danach im Archiv. Echte
    Rechnungen und ihre Werte gehören nicht ins Repository, sondern nach
