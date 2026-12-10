@@ -29,7 +29,14 @@ def load_templates():
         "SELECT id, convert_from(data, 'UTF8') FROM classify01.userdata WHERE category = :'category' ORDER BY iid;",
         category=b64(USERDATA_CATEGORY),
     )
-    return {base64.b64decode(name).decode(): ecodms_template.decode_stored(data.encode()) for name, data in rows}
+    templates = {}
+    for encoded_name, data in rows:
+        name = base64.b64decode(encoded_name).decode()
+        try:
+            templates[name] = ecodms_template.decode_stored(data.encode())
+        except ValueError as error:
+            raise ValueError(f"template {name!r} can't be decoded: {error}") from error
+    return templates
 
 
 def write_templates(templates):

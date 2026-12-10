@@ -5,6 +5,7 @@ from pathlib import Path
 
 import create_template
 import ecodms_template
+import reencode_templates
 
 TEMPLATES = Path(__file__).parent / "templates"
 GOTA = Path(__file__).parent / "testdata" / "gota-template.b64"
@@ -52,6 +53,19 @@ class RoundTripTest(unittest.TestCase):
         errors = create_template.spec_errors(spec)
         self.assertIn('missing "keywords"', errors)
         self.assertEqual(len(errors), 5, errors)
+
+    def test_old_template_is_padded_to_new_attributes(self):
+        template = ecodms_template.decode_stored(GOTA.read_bytes().strip())
+        self.assertEqual(reencode_templates.missing_slots(template, 5), 3)
+        reencode_templates.pad_to_attributes(template, 5)
+        self.assertEqual(len(template.values), 12)
+        self.assertEqual(len(template.flags), 16)
+        self.assertEqual(template.values[8], "Attribute\ufffd{bf22be52-a9ba-4211-b410-9c132eba5084}\ufffdOCR\ufffdOCR\ufffd")
+        self.assertEqual(reencode_templates.missing_slots(template, 5), 0)
+
+    def test_template_with_too_many_slots_is_detected(self):
+        template = ecodms_template.decode_stored(GOTA.read_bytes().strip())
+        self.assertLess(reencode_templates.missing_slots(template, 1), 0)
 
     def test_trailing_garbage_is_rejected(self):
         data = base64.b64decode(GOTA.read_bytes()) + b"\0"

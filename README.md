@@ -188,6 +188,12 @@ und `pdftotext` (poppler). Die Tabelle unter „Requirements“ oben nennt die D
 3. Ordner und Dokumentenarten in den Einstellungen des Clients anlegen; ihre
    IDs stehen in `classify01.systemordner` und `classify01.documentenart`.
 4. Attribute anlegen: `tools/create_attribute.py NAME [String|Numeric]`.
+   Danach vorhandene Vorlagen an die neue Attributliste anpassen:
+   `tools/reencode_templates.py --dry-run` zeigt, was sich ändert, ohne
+   `--dry-run` wird geschrieben. Das schreibt auch Vorlagen um, die jemand im
+   Client gemacht hat. Zwischen Schritt 4 und diesem Aufruf (zwei getrennte
+   Datenbank-Sitzungen) haben die Vorlagen kurz die alte Form; der Testserver
+   kam damit zurecht.
 5. Vorlagen schreiben: `tools/create_template.py SPEC.json...` baut Vorlagen
    aus JSON-Beschreibungen (Beispiele in `tools/templates/`: Stichwörter,
    Felder mit Position auf der Seite oder fester Text). Die Attribute aus der

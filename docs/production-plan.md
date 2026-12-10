@@ -18,9 +18,9 @@ against a production system.
 | What the import does | Why it matters |
 |---|---|
 | **Changes the database structure.** Each new custom attribute adds a column (`ALTER TABLE classify01.klassifizierungstemplate ADD COLUMN …`). Through table inheritance it also appears on `klassifizierung` (all documents) and `vorklassifizierung`. | The `ALTER` needs an exclusive lock on all three tables. While it waits for that lock, every other query on these tables queues behind it, reads included, so the whole DMS can freeze. Inside one transaction, the lock is held until `COMMIT`. On PostgreSQL 11 or newer, adding a column with a constant default doesn't rewrite the table. On older versions, a String attribute (`DEFAULT ''`) rewrites the whole `klassifizierung` table while holding the lock. |
-| **May change existing templates.** Every template has one slot per custom attribute (see [template-format.md](template-format.md)). It is **not known** what ecoDMS does with templates written before an attribute was added: whether the client rewrites them, or whether the server reads them fine as they are. If they must be rewritten, our code overwrites templates users made and rely on. | This is the riskiest step and it rests on an untested assumption. See "Open question" below. |
+| **May change existing templates.** Every template has one slot per custom attribute (see [template-format.md](template-format.md)). On the test server the server read a template with fewer slots than attributes without trouble (a GUI-made one, 9 slots, ran against 15 attributes). What the **client** does with such a template, or with a template that `reencode_templates.py` padded, is **untested**. `reencode_templates.py` rewrites every stored template, including the ones users made and rely on. | The rewrite is only needed if the client can't cope with old-shape templates, which is unknown. If it isn't needed, don't run it. If you do, run it with `--dry-run` first, and see "Open question" below. |
 | **Archives documents automatically.** Templates with "automatically move to archive" archive matching scans without anyone looking at them. | A wrong keyword or field box files documents in the wrong folder, with wrong values, or files one document several times when it matches several templates. Archived documents get revisions and history entries. Cleaning up is manual work, and retention rules may forbid deleting documents. |
-| **Bypasses the application.** The server and the clients may cache attributes and templates. ecoDMS may keep other bookkeeping we haven't seen. | Whether a new attribute needs a restart is untested. Something may only break later, for example at the next ecoDMS update. |
+| **Bypasses the application.** The server and the clients may cache attributes and templates. ecoDMS may keep other bookkeeping we haven't seen. | On the test server a new attribute and new templates were used by the next scan without a restart; whether the clients need a reload is untested. Something may only break later, for example at the next ecoDMS update. |
 | **Depends on an undocumented format and is unsupported.** The template data and table layout were worked out by comparing database dumps. | A future ecoDMS version can change them without notice. The vendor may refuse support for the installation as a whole, not just for this change. And the change can't be told apart from client-made data afterwards. |
 
 **Open question, to settle on the restored copy first:** create an attribute in
@@ -118,14 +118,24 @@ Before any change, take both of these, and check that they can be restored:
    - Check that no ConnectionsManager is connected and inbox processing is idle.
    - Only then take both backups from section 3.
    - Nothing may change in ecoDMS between the backup and step 8.
-5. **Apply in one transaction:** attributes (unless created in the client),
-   rewritten existing templates (if needed), new templates.
-   - Start the transaction with `SET lock_timeout = '5s';`. If it times out,
-     something still has a transaction open (a user, or a server background
-     job such as OCR or indexing): find it and retry.
-   - A failure rolls the whole transaction back.
-6. **Restart the ecoDMS server, and all clients and ConnectionsManagers.** Both
-   sides may cache attributes and templates.
+5. **Apply:** attributes (unless created in the client), rewritten existing
+   templates (if needed), new templates.
+   - The test tools do this in **three separate steps and database
+     sessions**: `create_attribute.py` (one transaction per attribute), then
+     `reencode_templates.py --dry-run` and without `--dry-run` (all templates
+     in one transaction), then `create_template.py` (all templates in one
+     transaction). Between the first and the second step the stored templates
+     are in the old shape. The test server tolerated that, and
+     `reencode_templates.py` can simply be run again after a failure, but a
+     failed run leaves the attributes created. That is why the maintenance
+     window with stopped input matters.
+   - A production tool should do all three in one transaction (see section 5),
+     started with `SET lock_timeout = '5s';`. If it times out, something still
+     has a transaction open (a user, or a server background job such as OCR or
+     indexing): find it and retry. A failure then rolls everything back.
+6. **Restart the ecoDMS server, and all clients and ConnectionsManagers.** On
+   the test server the server needed no restart, but the clients were not
+   checked, and a restart costs little.
 7. **Check:**
    - Do the attributes appear in Settings?
    - Do all templates open in the Vorlagen Designer, including the ones that
@@ -161,7 +171,7 @@ need:
   plus folder, document type and role names that are resolved to IDs in the
   target database.
 - **A dry run:** print the SQL and decoded templates without writing anything.
-- **One transaction for everything,** with `lock_timeout` set.
+- **One transaction for everything** (attributes, padding, new templates) with `lock_timeout` set. The test tools use three separate sessions, see step 5 in section 4.
 - **A check before writing:**
   - ecoDMS version (`patchlevel`), PostgreSQL version, number of archives, name
     clashes and the existing attributes.
