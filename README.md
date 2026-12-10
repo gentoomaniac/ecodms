@@ -8,7 +8,9 @@ write them straight into the ecoDMS database, because the ecoDMS API can't
 create templates.
 
 What we have learned so far is in
-[docs/ecodms-db-findings.md](docs/ecodms-db-findings.md).
+[docs/ecodms-db-findings.md](docs/ecodms-db-findings.md). How this could be used
+on a production system, and its risks, is in
+[docs/production-plan.md](docs/production-plan.md).
 
 ## Requirements
 
@@ -193,6 +195,9 @@ und `pdftotext` (poppler). Die Tabelle unter „Requirements“ oben nennt die D
 6. Testen: eine passende PDF nach `~/.cache/ecodms-work/server/scaninput/`
    kopieren. Nach etwa 30 Sekunden steht das Ergebnis in
    `classify01.klassifizierung` (Spalte `changeid` = `ScanInput`).
+
+Für ein Produktivsystem gibt es einen eigenen Plan mit Risiken und
+Sicherungen: [docs/production-plan.md](docs/production-plan.md).
 
 Vorher immer eine Sicherung der Datenbank machen:
 
