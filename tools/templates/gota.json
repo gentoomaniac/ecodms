@@ -3,6 +3,7 @@
   "keywords": ["Göta Energi AB", "Fakturaperiod"],
   "remark": "Göta Energi Rechnung",
   "date": {"box": [352.5, 43.5, 405, 55], "format": "yyyy-MM-dd"},
+  "folder": "Göta Energi",
   "attributes": {
     "Rechnungsnummer": {"box": [424.5, 43.5, 500, 55]},
     "Rechnungsdatum": {"box": [352.5, 43.5, 405, 55]},

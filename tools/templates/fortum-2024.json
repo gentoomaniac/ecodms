@@ -2,6 +2,7 @@
   "name": "Fortum 2024-2025",
   "keywords": ["Faktura från Fortum", "Faktura- och OCR-nummer", "tillhanda senast:"],
   "remark": "Fortum Rechnung",
+  "folder": "Fortum",
   "attributes": {
     "Rechnungsnummer": {"box": [453.5, 64.6, 550, 76.6]},
     "Rechnungsdatum": {"box": [399.5, 52.8, 480, 64.6]},

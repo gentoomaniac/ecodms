@@ -8,6 +8,8 @@ A spec (see tools/templates/) has:
   name       template name
   keywords   all must appear in the document text
   remark     fixed Bemerkung
+  folder     name of the folder to file into (create_folder.py); the server
+             derives the main folder from it
   date       optional: {"box": [x0, y0, x1, y1], "format": "yyyy-MM-dd"}, the
              built-in Datum read from page 1; without it the server uses the
              day of scanning
@@ -15,8 +17,8 @@ A spec (see tools/templates/) has:
              boxes are on page 1, in PDF points as printed by
              `pdftotext -bbox`; attributes not listed stay empty
 
-Every template files the document into folder 1 (Electricity) as document
-type 2 (Faktura) and archives it without asking. The custom attributes have
+Every template files the document as document type 2 (Faktura) and archives
+it without asking. The custom attributes have
 to exist (create_attribute.py), and templates made before the newest ones
 need reencode_templates.py first.
 
@@ -31,10 +33,10 @@ import uuid
 from pathlib import Path
 
 import ecodms_template
+import folders
 import template_store
 from ecodms_template import FormField, Template
 
-FOLDER_ID = "1"
 DOCUMENT_TYPE_ID = "2"
 ROLE = "r_ecodms"
 # The date is the 9th classification column. Custom attributes come after the
@@ -54,7 +56,7 @@ A4_HEIGHT_POINTS = 841.89
 
 def spec_errors(spec):
     """Return what is wrong with a spec, as a list of messages."""
-    errors = [f'missing "{key}"' for key in ("name", "keywords", "remark", "attributes") if key not in spec]
+    errors = [f'missing "{key}"' for key in ("name", "keywords", "remark", "folder", "attributes") if key not in spec]
 
     def is_box(value):
         return (
@@ -65,6 +67,8 @@ def spec_errors(spec):
 
     if "keywords" in spec and not (spec["keywords"] and all(isinstance(keyword, str) for keyword in spec["keywords"])):
         errors.append('"keywords" must be a non-empty list of strings')
+    if "folder" in spec and not isinstance(spec["folder"], str):
+        errors.append('"folder" must be a folder name')
     if "date" in spec:
         date = spec["date"]
         if not isinstance(date, dict) or not is_box(date.get("box")) or not isinstance(date.get("format"), str):
@@ -88,7 +92,7 @@ def new_field_id():
     return "{" + str(uuid.uuid4()) + "}"
 
 
-def build_template(spec, attribute_names):
+def build_template(spec, attribute_names, folder_oid):
     """`attribute_names` are all custom attributes in dynattribute.id order."""
     fields = []
     date_value = ""  # left empty, the server then uses its own
@@ -123,7 +127,11 @@ def build_template(spec, attribute_names):
         attribute_values.append(value)
         flags.append(int(bool(source)))
 
-    values = [FOLDER_ID, spec["remark"], FOLDER_ID, FOLDER_ID, DOCUMENT_TYPE_ID, date_value, ""] + attribute_values
+    # Only slot 3 decides the folder; the server derives the main folder from it
+    # (a template with 9 in slot 0 still archived into main folder 1). Slots 0 and 2
+    # are unknown; they get the main folder and the folder, as in GUI-made templates.
+    values = [folders.main_folder_oid(folder_oid), spec["remark"], folder_oid, folder_oid, DOCUMENT_TYPE_ID, date_value, ""]
+    values += attribute_values
     return Template(
         values=values,
         roles=[ROLE],
@@ -151,6 +159,11 @@ def main():
         for name in spec["attributes"]
         if name not in attribute_names
     ]
+    folder_oids = {}
+    for path, spec in specs.items():
+        folder_oids[path] = folders.find_folder(spec["folder"])
+        if folder_oids[path] is None:
+            errors.append(f"{path.name}: folder {spec['folder']!r} doesn't exist, run create_folder.py")
     names = [spec["name"] for spec in specs.values()]
     errors += [f"template name {name!r} is used by several specs" for name in set(names) if names.count(name) > 1]
     if not args.replace:
@@ -159,7 +172,7 @@ def main():
     if errors:
         raise SystemExit("\n".join(errors))
 
-    templates = {spec["name"]: build_template(spec, attribute_names) for spec in specs.values()}
+    templates = {spec["name"]: build_template(spec, attribute_names, folder_oids[path]) for path, spec in specs.items()}
     template_store.write_templates(templates)
     for name in templates:
         print(f"wrote template {name!r}")

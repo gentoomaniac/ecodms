@@ -2,6 +2,7 @@
   "name": "Fortum",
   "keywords": ["Faktura från Fortum", "Faktura- och OCR-nummer", "!REGEX:tillhanda senast:"],
   "remark": "Fortum Rechnung",
+  "folder": "Fortum",
   "attributes": {
     "Rechnungsnummer": {"box": [453.5, 64.8, 548, 76.4]},
     "Rechnungsdatum": {"box": [399.2, 52.8, 520, 64.6]},

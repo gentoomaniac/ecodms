@@ -29,7 +29,7 @@ class RoundTripTest(unittest.TestCase):
     def test_built_template_round_trips(self):
         spec = json.loads((TEMPLATES / "gota.json").read_text())
         attributes = ["Amount", *spec["attributes"]]
-        template = create_template.build_template(spec, attributes)
+        template = create_template.build_template(spec, attributes, "1.1")
         self.assertEqual(ecodms_template.Template.decode(template.encode()), template)
         self.assertEqual(len(template.values), 7 + len(attributes))
         self.assertEqual(len(template.flags), 11 + len(attributes))
@@ -39,7 +39,7 @@ class RoundTripTest(unittest.TestCase):
             spec = json.loads(path.read_text())
             with self.subTest(spec=path.name):
                 self.assertEqual(create_template.spec_errors(spec), [])
-                template = create_template.build_template(spec, list(spec["attributes"]))
+                template = create_template.build_template(spec, list(spec["attributes"]), "1.2")
                 boxes = [source for source in spec["attributes"].values() if "box" in source]
                 self.assertEqual(len(template.fields), len(boxes) + ("date" in spec))
 
@@ -52,7 +52,8 @@ class RoundTripTest(unittest.TestCase):
         }
         errors = create_template.spec_errors(spec)
         self.assertIn('missing "keywords"', errors)
-        self.assertEqual(len(errors), 5, errors)
+        self.assertIn('missing "folder"', errors)
+        self.assertEqual(len(errors), 6, errors)
 
     def test_old_template_is_padded_to_new_attributes(self):
         template = ecodms_template.decode_stored(GOTA.read_bytes().strip())

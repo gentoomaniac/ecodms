@@ -3,6 +3,7 @@
   "keywords": ["Vattenfall Kundservice AB", "Faktura elnät"],
   "remark": "Vattenfall Eldistribution Rechnung",
   "date": {"box": [94.5, 146.6, 155, 157], "format": "yyyy-MM-dd"},
+  "folder": "Vattenfall Elnät",
   "attributes": {
     "Rechnungsnummer": {"box": [103.5, 135.3, 185, 146]},
     "Rechnungsdatum": {"box": [94.5, 146.6, 155, 157]},

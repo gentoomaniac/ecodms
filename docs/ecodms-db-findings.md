@@ -177,9 +177,11 @@ Facts learned on the way, which correct or extend the notes below:
 - **Several matches:** a document that matches several templates gets one `klassifizierung` row per template. Keywords therefore have to be specific.
 - **No restart:** a template or an attribute added while the server runs is used by the next scan.
 - **Still guesses:**
-  - which of value slots 0, 2 and 3 is the folder and which the main folder (the script sets all three to the folder id)
+  - what value slots 0 and 2 do (slot 3 is the folder and the main folder follows from it, see `template-format.md`)
   - a few flag and option bytes
-- **Untested:** Numeric attributes in scripted templates, and multi-page templates.
+- **Numeric attributes:** in a scripted template a Numeric attribute stores only the text up to the first space (`2 038,43` gives 2), see `custom-attributes.md`.
+- **Untested:** multi-page templates.
+- **Templates for the invoice kinds:** see `invoice-analysis.md`; they are generated from `tools/templates/*.json`.
 
 ### Blob format, first observations (superseded by template-format.md)
 

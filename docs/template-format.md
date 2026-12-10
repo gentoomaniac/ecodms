@@ -46,10 +46,10 @@ seen in a template made for `gotaenergi-2023-05.pdf`:
 
 | # | value                | meaning                                              |
 |---|----------------------|------------------------------------------------------|
-| 0 | `1`                  | guess: folder (main folder), or something related    |
+| 0 | `1`                  | unknown. Not the main folder: a template with `9` here archived into mainfolder `1` all the same. The scripts put the main folder's oid here |
 | 1 | `gotaenergi-2023-05.pdf` | Bemerkung (remark); the sample file name         |
-| 2 | `1`                  | guess: folder                                        |
-| 3 | `1`                  | unknown, the Electricity folder id again             |
+| 2 | `1`                  | unknown; scripts set it to the folder, like slot 3 |
+| 3 | `1`                  | **folder** (oid, `1.2` for a subfolder). Verified: slots 0, 2, 3 = `9`, `1.2`, `1.3` filed the document into folder `1.3`. The server derives the main folder from the folder (`mainfolder` was `1`) |
 | 4 | `2`                  | document type id (Faktura)                           |
 | 5 | `2026-12-09`         | date; the creation day in a template without a date field. Left empty, the server files the document under the day it was scanned |
 | 6 | empty                | unknown                                              |
