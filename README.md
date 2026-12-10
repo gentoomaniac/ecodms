@@ -12,10 +12,17 @@ What we have learned so far is in
 
 ## Requirements
 
-- Linux with rootless [podman](https://podman.io)
-- A desktop session with an X server (XWayland is fine on Wayland) for the
-  desktop client
-- About 4.5 GB of disk space for the two images
+| Tool | Needed for |
+|---|---|
+| Linux with rootless [podman](https://podman.io) | Server and client containers, and the database scripts in `tools/` (they run `podman exec`) |
+| A desktop session with an X server (XWayland is fine on Wayland) | The desktop client window (`DISPLAY` must be set) |
+| Python 3.10 or newer (tested with 3.14), standard library only | `tools/` |
+| `pdftotext` from poppler (`poppler-utils` on Debian/Ubuntu, `app-text/poppler` on Gentoo) | Reading text and positions from sample PDFs (`pdftotext -layout`, `pdftotext -bbox`) to choose keywords and field boxes |
+| About 4.5 GB of disk space | The two images (server 2.75 GB, client 1.5 GB) |
+
+PostgreSQL tools on the host are not needed: `psql` and `pg_dump` run inside the
+server container. With Docker instead of podman, see
+[Using Docker instead of podman](#using-docker-instead-of-podman).
 
 ## Server
 
@@ -79,6 +86,70 @@ podman exec -it -e PGPASSWORD=eco ecodms-server sh -c \
   'PG=$(ls -d /usr/lib/postgresql/*/bin | tail -1); $PG/psql -h 127.0.0.1 -p 17002 -U ecosims ecodms'
 ```
 
+## Using Docker instead of podman
+
+The scripts are written for rootless podman. With Docker, run the same
+containers by hand. The commands below assume ordinary (rootful) Docker without
+user-namespace remapping; rootless Docker or `userns-remap` behave differently.
+This hasn't been tested, because the machine this repo was built on has no
+Docker.
+
+**Server:**
+
+```sh
+D=~/.cache/ecodms-work/server
+mkdir -p $D/data $D/scaninput $D/backup $D/restore $D/fileimport $D/fileimport_move
+docker run -d --name ecodms-server \
+  -p 127.0.0.1:17001:17001 -p 127.0.0.1:17004:8080 -p 127.0.0.1:17005:8180 \
+  -v $D/data:/srv/data -v $D/scaninput:/srv/scaninput \
+  -v $D/backup:/srv/backup -v $D/restore:/srv/restore \
+  -v $D/fileimport:/srv/fileimport -v $D/fileimport_move:/srv/fileimport_move \
+  docker.io/ecodms/ecodms:26.01-04
+```
+
+`down`, `logs` and `status` become `docker rm -f ecodms-server`,
+`docker logs -f ecodms-server` and
+`docker ps -a --filter 'name=^ecodms-server$'`. The server writes its data
+as root, so a reset needs `sudo rm -rf ~/.cache/ecodms-work/server`
+(podman uses `podman unshare` for this).
+
+**Client:** Docker has no `--userns keep-id`. Without user-namespace
+remapping (the default), `--user` alone gives the same result: files in the
+client home belong to you.
+
+```sh
+docker build -t localhost/ecodms-client:26.01 podman/client
+H=~/.cache/ecodms-work/client-home
+mkdir -p $H && mkdir -p -m 700 $H/.xdg-runtime
+docker run -d --rm --name ecodms-client \
+  --network host --user "$(id -u):$(id -g)" \
+  -e DISPLAY -e HOME=/home/ecodms -e QT_X11_NO_MITSHM=1 \
+  ${XAUTHORITY:+-e XAUTHORITY=/tmp/.Xauthority -v "$XAUTHORITY:/tmp/.Xauthority:ro"} \
+  -v /tmp/.X11-unix:/tmp/.X11-unix:ro -v $H:/home/ecodms --shm-size 512m \
+  -e XDG_RUNTIME_DIR=/home/ecodms/.xdg-runtime -e LIBGL_ALWAYS_SOFTWARE=1 \
+  -e QT_QPA_PLATFORM=xcb -e LD_LIBRARY_PATH=/opt/ecodms/ecodmsclient \
+  -w /opt/ecodms/ecodmsclient localhost/ecodms-client:26.01 \
+  sh -c 'stalonetray -c /etc/stalonetrayrc & sleep 1; exec ./ecodmssinglesignon'
+```
+
+`DISPLAY` must be set. After connecting in the tray window, open the client
+with
+`docker exec -d -w /opt/ecodms/ecodmsclient ecodms-client ./ecodmsclient`.
+
+**Database scripts in `tools/`:** they call `podman exec`. Put a small
+`podman` shim that forwards to Docker first in your `PATH`, e.g. in
+`~/bin/podman`:
+
+```sh
+#!/bin/sh
+exec docker "$@"
+```
+
+This is enough for `tools/`. It is not enough for `bin/ecodms-server` and
+`bin/ecodms-client`, which use podman-only options (`podman unshare`,
+`--userns keep-id`, `podman image exists`), so use the commands above for
+those.
+
 ## Layout
 
 | Path | Content |
@@ -102,6 +173,10 @@ benutzt, eine neu eingescannte Rechnung wird automatisch archiviert und die
 Felder werden aus der Seite gelesen.
 
 ### Benutzung in Kürze
+
+Benötigt werden podman (oder Docker, siehe „Using Docker instead of podman“),
+eine grafische Sitzung mit X-Server (XWayland genügt), Python 3.10 oder neuer
+und `pdftotext` (poppler). Die Tabelle unter „Requirements“ oben nennt die Details.
 
 1. Server starten: `bin/ecodms-server up`.
 2. Client starten: `bin/ecodms-client`. Im kleinen Fenster „stalonetray“ per
