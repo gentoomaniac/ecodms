@@ -64,6 +64,8 @@ class CompareTest(unittest.TestCase):
             {"folder": "1.2", "mainfolder": "1", "docart": "Fortum", "Betrag": "any"},
         )
         self.assertEqual(test_templates.resolve_folder_names({"folder": "1.2"}, lookup), {"folder": "1.2"})
+        with self.assertRaises(ValueError):
+            test_templates.resolve_folder_names({"folder": "Nowhere"}, lookup)
 
     def test_mismatches(self):
         expect = {"bemerkung": "Other", "Betrag": "empty", "Zeitraum": "any"}

@@ -26,6 +26,7 @@ import argparse
 import base64
 import hashlib
 import json
+import re
 import shutil
 import sys
 import time
@@ -41,6 +42,7 @@ POLL_SECONDS = 4
 SETTLE_SECONDS = 3
 SETTLE_LIMIT_SECONDS = 30
 COLUMN_ALIASES = {"Datum": "cdate"}
+OID_PATTERN = re.compile(r"\d+(\.\d+)*")
 
 
 def validate_case(case, columns):
@@ -80,11 +82,16 @@ def compare(expect, actual, columns):
 
 
 def resolve_folder_names(expect, find_folder):
-    """Replace folder names in "folder" and "mainfolder" by oids; anything that isn't a folder name stays (an oid)."""
-    return {
-        name: (find_folder(value) or value) if name in ("folder", "mainfolder") and value not in ("any", "empty") else value
-        for name, value in expect.items()
-    }
+    """Replace folder names in "folder" and "mainfolder" by oids. An oid stays as it is; anything else must be a folder."""
+    resolved = {}
+    for name, value in expect.items():
+        if name in ("folder", "mainfolder") and value not in ("any", "empty") and not OID_PATTERN.fullmatch(value):
+            oid = find_folder(value)
+            if oid is None:
+                raise ValueError(f"folder {value!r} doesn't exist")
+            value = oid
+        resolved[name] = value
+    return resolved
 
 
 def column_names():
@@ -174,6 +181,13 @@ def main():
 
     columns = column_names()
     cases, errors = load_cases(args.case_files, columns)
+    for case in cases:
+        try:
+            expectations = case["expect"] if isinstance(case["expect"], list) else [case["expect"]]
+            resolved = [resolve_folder_names(expect, folders.find_folder) for expect in expectations]
+            case["expect"] = resolved if isinstance(case["expect"], list) else resolved[0]
+        except ValueError as error:
+            errors.append(f"{case['label']}: {error}")
     checksums = [case["checksum"] for case in cases if "checksum" in case]
     if len(set(checksums)) != len(checksums):
         errors.append("two cases use the same file content, they can't be told apart in the archive")
@@ -203,7 +217,7 @@ def main():
         print(f"  document {document_id}: {len(actual_rows)} row(s), expected {expected_rows}: {'OK' if ok else 'WRONG'}")
         expectations = case["expect"] if isinstance(case["expect"], list) else [case["expect"]] * len(actual_rows)
         for actual, expect in zip(actual_rows, expectations):
-            for name, expected, value, field_ok in compare(resolve_folder_names(expect, folders.find_folder), actual, columns):
+            for name, expected, value, field_ok in compare(expect, actual, columns):
                 print(f"  {name:20} {'OK' if field_ok else 'WRONG':6} {value!r}" + ("" if field_ok else f" (expected {expected!r})"))
                 ok = ok and field_ok
         failed += not ok
