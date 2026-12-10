@@ -87,3 +87,83 @@ podman exec -it -e PGPASSWORD=eco ecodms-server sh -c \
 | `podman/client/` | Client image: Containerfile and tray window config |
 | `tools/` | Python scripts that create custom attributes and templates in the database, and the template codec with its tests |
 | `docs/` | Findings about the ecoDMS database, the template format and custom attributes |
+
+## Kurzanleitung (Deutsch)
+
+### Wozu das Ganze
+
+ecoDMS erkennt eingehende Dokumente anhand von **Klassifizierungsvorlagen**
+und füllt dabei Ordner, Dokumentenart, Datum und eigene Felder
+(**benutzerdefinierte Attribute**) automatisch aus. Über die API lassen sich
+Vorlagen nicht anlegen. Dieses Repo zeigt, wie man Attribute und Vorlagen
+direkt in die ecoDMS-Datenbank schreibt, und hat dafür eine Testumgebung und
+Skripte. Bewiesen ist: Eine per Skript geschriebene Vorlage wird vom Server
+benutzt, eine neu eingescannte Rechnung wird automatisch archiviert und die
+Felder werden aus der Seite gelesen.
+
+### Benutzung in Kürze
+
+1. Server starten: `bin/ecodms-server up`.
+2. Client starten: `bin/ecodms-client`. Im kleinen Fenster „stalonetray“ per
+   Rechtsklick auf das ecoDMS-Symbol mit `127.0.0.1`, Port `17001` verbinden,
+   als `ecodms` anmelden (nicht als `ecoSIMSAdmin`), dann `bin/ecodms-client`
+   noch einmal aufrufen.
+3. Ordner und Dokumentenarten in den Einstellungen des Clients anlegen; ihre
+   IDs stehen in `classify01.systemordner` und `classify01.documentenart`.
+4. Attribute anlegen: `tools/create_attribute.py`.
+5. Vorlagen schreiben: `tools/create_template.py` (oder ein darauf aufbauender
+   Generator).
+6. Testen: eine passende PDF nach `~/.cache/ecodms-work/server/scaninput/`
+   kopieren. Nach etwa 30 Sekunden steht das Ergebnis in
+   `classify01.klassifizierung` (Spalte `changeid` = `ScanInput`).
+
+Vorher immer eine Sicherung ziehen (siehe `docs/ecodms-db-findings.md`,
+Abschnitt 5).
+
+### Wichtige Regeln
+
+- **Erst Attribute, dann Vorlagen.** Jede Vorlage hat pro Attribut einen
+  Platz, in der Reihenfolge von `dynattribute.id`. Ein neues Attribut ändert
+  also die Form aller Vorlagen; bestehende Vorlagen müssen danach neu
+  geschrieben werden.
+- **Schlagwörter müssen wörtlich im Text stehen**, und zwar in der Textebene
+  der PDF, nicht im Logo (mit `pdftotext` prüfen). Sie müssen eindeutig sein,
+  sonst passt ein Dokument auf mehrere Vorlagen und bekommt mehrere
+  Klassifizierungen.
+- **Feldboxen** werden in Pixeln der Seitengrafik gespeichert (etwa 2,97 Pixel
+  pro PDF-Punkt). 1–2 Punkte Rand um den Text lassen.
+- **Neue Vorlagen** wirken ohne Neustart beim nächsten Scan. Bereits
+  archivierte Dokumente werden nicht automatisch neu klassifiziert.
+- **Nur die Testumgebung** beschreiben. In einer echten Installation erst
+  sichern und mit einer Kopie üben.
+
+### So weist man einen Agenten an
+
+Ein Agent (z. B. Claude Code) kann auf diesen Ergebnissen weiterbauen. Gib ihm
+diese Punkte mit:
+
+1. **Erst lesen:** `README.md`, `docs/ecodms-db-findings.md`,
+   `docs/template-format.md`, `docs/custom-attributes.md` und den Code in
+   `tools/`. Dort steht, was bestätigt ist und was nur vermutet wird.
+2. **Auf den Werkzeugen aufbauen**, nicht neu erfinden: Vorlagen immer über
+   `tools/ecodms_template.py` kodieren und dekodieren. Dessen Tests
+   (`python3 -m unittest` in `tools/`) müssen grün bleiben.
+3. **Vor jeder Änderung an der Datenbank sichern** (`pg_dump -Fc`, siehe
+   `docs/ecodms-db-findings.md`).
+4. **Jede Vorlage Ende-zu-Ende prüfen:** passende PDF in den Scaninput-Ordner
+   legen und in `classify01.klassifizierung` nachsehen, ob jedes Feld den
+   richtigen Wert hat und das Dokument nur auf eine Vorlage passt.
+5. **Unbekanntes nicht raten:** Wenn sich ein Teil des Formats nur durch einen
+   Vergleich mit dem Client klären lässt, soll der Agent anhalten und genau
+   beschreiben, was im Client anzulegen ist (dann vorher und nachher einen
+   Datenbank-Dump ziehen und vergleichen).
+6. **Neue Erkenntnisse festhalten:** in `docs/`, mit „bestätigt“ oder
+   „Vermutung“ markiert.
+
+Beispiel-Auftrag:
+
+> Lies README.md und alle Dateien in docs/. Baue mit tools/ecodms_template.py
+> eine Vorlage für Rechnungen von Lieferant X: Schlagwörter aus der Textebene,
+> Felder für Rechnungsnummer, Datum und Betrag. Sichere vorher die Datenbank,
+> teste mit zwei Rechnungen über den Scaninput-Ordner und berichte pro Feld,
+> ob der Wert stimmt. Halte neue Erkenntnisse in docs/ fest.
