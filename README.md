@@ -167,3 +167,41 @@ Beispiel-Auftrag:
 > Felder für Rechnungsnummer, Datum und Betrag. Sichere vorher die Datenbank,
 > teste mit zwei Rechnungen über den Scaninput-Ordner und berichte pro Feld,
 > ob der Wert stimmt. Halte neue Erkenntnisse in docs/ fest.
+
+### Arbeit mit Sub-Agenten
+
+So ist dieses Repo entstanden, und so lässt sich die Arbeit effizient
+aufteilen:
+
+- **Ein Koordinator, mehrere Worker:** Der Haupt-Agent spricht mit dem
+  Menschen, plant und verteilt die Arbeit. Größere Aufgaben gibt er an
+  Worker-Agenten (hier: ein günstigeres Modell wie Sonnet). Kleine Aufgaben
+  erledigt er selbst.
+- **Jeder Worker in seinem eigenen Git-Worktree und Branch.** So stören sich
+  parallele Agenten nicht im Arbeitsverzeichnis. Der Worker committet atomar:
+  eine Änderung pro Commit, mit Code, Tests und Doku zusammen. Er pusht nie
+  und fasst `main` nicht an.
+- **Jede Änderung wird geprüft:** Ein eigener Reviewer-Agent liest den Branch
+  (nur lesend), prüft die Fakten gegen Code und Datenbank und antwortet mit
+  „APPROVED“ oder „CHANGES REQUIRED“ und konkreten Punkten. Erst nach der
+  Freigabe führt der Koordinator den Branch per Fast-Forward in `main` zusammen
+  und pusht.
+- **Lange Aufgaben laufen im Hintergrund**, damit die Unterhaltung mit dem
+  Menschen weitergeht. Der Koordinator meldet, welches Modell ein Agent nutzt.
+- **Ein guter Auftrag (Brief) enthält:**
+  - das Ziel in einem Satz und wozu es dient
+  - welche Dateien zuerst zu lesen sind
+  - was schon bekannt ist, und was schon ausgeschlossen wurde
+  - die Umgebung: was läuft, was nicht angefasst werden darf, wo
+    Zwischenergebnisse hinkommen (`~/.cache/ecodms-work/`, nicht `/tmp`)
+  - nummerierte Aufgaben mit einem prüfbaren Ergebnis
+  - wann der Agent anhalten und fragen soll, statt zu raten
+  - das gewünschte Format des Berichts: Commits, Belege, offene Fragen
+- **Geteilten Zustand schützen:** Die Datenbank des Testservers ist für alle
+  Agenten dieselbe. Es darf immer nur ein Agent auf einmal in die Datenbank
+  schreiben. Reviewer bekommen nur Lesezugriff. Vor größeren Änderungen wird
+  gesichert. Ein Beispiel, warum: `create_attribute.py --help` hat einmal ein
+  Attribut namens „--help“ angelegt, während ein Worker lief.
+- **Teure Agenten sparsam einsetzen:** Nur unabhängige Aufgaben parallel
+  starten. Den Bericht des Workers nicht doppelt nachprüfen, dafür ist der
+  Reviewer da. Kleine Prüfungen macht der Koordinator selbst.
