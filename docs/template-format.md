@@ -51,10 +51,10 @@ seen in a template made for `gotaenergi-2023-05.pdf`:
 | 2 | `1`                  | guess: folder                                        |
 | 3 | `1`                  | unknown, the Electricity folder id again             |
 | 4 | `2`                  | document type id (Faktura)                           |
-| 5 | `2026-12-09`         | date; the creation day in a template without a date field |
+| 5 | `2026-12-09`         | date; the creation day in a template without a date field. Left empty, the server files the document under the day it was scanned |
 | 6 | empty                | unknown                                              |
 
-Custom attribute slots are empty, or `rAttribute<FFFD>{field-id}<FFFD>OCR<FFFD>OCR<FFFD>`
+Custom attribute slots are empty, or `Attribute<FFFD>{field-id}<FFFD>OCR<FFFD>OCR<FFFD>`
 (`<FFFD>` is the character U+FFFD) when the value comes from the form field
 with that id. The date slot (5) uses the same string when the date comes from
 a form field.
@@ -62,8 +62,11 @@ a form field.
 ### Flags
 
 `n_flags` is 11 + the number of custom attributes. Fixed part in every sample:
-`00 00 01 00 00 01 01 00 01 00 00` (meaning unknown). Each attribute adds
-`01` if a form field fills it, else `00`.
+`00 00 01 00 00 01 01 00 01 00 00`. Index 8 is the date column (set in every
+sample); the rest of the fixed part is unknown (guess: which columns the
+template sets; one of them may be "move to archive", the template archives
+documents directly). Each attribute adds `01` if a form field fills it, else
+`00`.
 
 ### Roles
 
@@ -72,9 +75,11 @@ String variants; the sample has `r_ecodms`.
 ### Form field
 
 ```
-u32    kind            8 = date field "Datum", 12 = custom text attribute (guess: other
-                       attribute types have other numbers; only String was seen)
-QString name           "Datum", or the custom attribute's name
+u32    kind            index of the column the field fills, in the same numbering as the
+                       flags: 8 = date ("Datum"), 11 + n = the n-th custom attribute
+                       (by dynattribute.id, from 0). Verified: a field with the wrong
+                       kind is silently ignored.
+QString name           "Datum", or the custom attribute's name (label only, guess)
 20 bytes               zeros (unknown)
 4 x double             width, height, x, y of the box, see below
 11 bytes               QColor (spec 1, alpha, r, g, b, pad): box colour 6969 c6c6 6767
@@ -92,7 +97,20 @@ Worked out by classifying a second Göta invoice with the GUI-made template and
 comparing the text the server extracted with `pdftotext -bbox`:
 
 * order is width, height, x, y (x/y = top-left corner);
-* unit is page-image pixels. With the page height taken as 2500 px the factor
-  is `2500 / 841.89` = 2.969 per PDF point (from page 1 of an A4 invoice;
-  measured 2.96 to 2.97 on y, 2.8 to 2.9 on x, so the exact factor is a
-  guess).
+* unit is page-image pixels. Taking the page height as 2500 px, the factor is
+  `2500 / 841.89` = 2.969 per PDF point. The factor is a guess fitted to a
+  GUI-made template (it has to lie between 2.970 and 2.985 for the boxes of
+  that template to contain their text), but a box built with it extracted the
+  right text from a Fortum invoice, so it is good enough with a margin of a
+  point or two around the text.
+
+## Using a template
+
+`tools/create_template.py` builds and inserts the template `Fortum Test`;
+`tools/create_attribute.py` has to run first. The server reads
+`classify01.userdata` when it classifies: a template inserted while the server
+runs is used by the next scanned document, no restart (verified). Whether a
+new attribute is picked up without a restart was not isolated: the server
+container was restarted once before the first successful field extraction.
+A scanned PDF that matches several templates (all keywords found in
+its OCR text) gets one `classify01.klassifizierung` row per template.

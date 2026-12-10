@@ -194,4 +194,4 @@ def encode_stored(template):
 
 def form_field_value(field_id):
     """Value string that tells the server to fill a slot from a form field."""
-    return FIELD_SEPARATOR.join(["rAttribute", field_id, "OCR", "OCR", ""])
+    return FIELD_SEPARATOR.join(["Attribute", field_id, "OCR", "OCR", ""])
