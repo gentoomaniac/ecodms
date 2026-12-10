@@ -88,6 +88,13 @@ podman exec -it -e PGPASSWORD=eco ecodms-server sh -c \
   'PG=$(ls -d /usr/lib/postgresql/*/bin | tail -1); $PG/psql -h 127.0.0.1 -p 17002 -U ecosims ecodms'
 ```
 
+## Script-made templates in the client
+
+The Template Designer shows the wrong sample page for script-made templates
+and may not list script-made attributes until the client and the
+ConnectionsManager are restarted (guess). Don't save such a template with OK in
+the designer. Details: [docs/template-format.md](docs/template-format.md).
+
 ## Folders
 
 `tools/create_folder.py PARENT NAME` creates a subfolder (for example
@@ -239,6 +246,12 @@ und `pdftotext` (poppler). Die Tabelle unter „Requirements“ oben nennt die D
    einmal vorkommen, und die Dokumente bleiben danach im Archiv. Echte
    Rechnungen und ihre Werte gehören nicht ins Repository, sondern nach
    `~/.cache/ecodms-work/template-cases/`.
+
+Achtung beim Vorlagen-Designer des Clients: Für Vorlagen aus den Skripten zeigt
+er die falsche Beispielseite (die Göta-Rechnung) und kennt die neuen Attribute
+vielleicht erst nach einem Neustart von Client und ConnectionsManager (Vermutung).
+Solche Vorlagen nicht dort mit OK speichern; Einzelheiten in
+`docs/template-format.md`.
 
 Für ein Produktivsystem gibt es einen eigenen Plan mit Risiken und
 Sicherungen: [docs/production-plan.md](docs/production-plan.md).

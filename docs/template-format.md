@@ -122,3 +122,23 @@ while the server runs is used by the next scanned document, no restart
 (verified).
 A scanned PDF that matches several templates (all keywords found in
 its OCR text) gets one `classify01.klassifizierung` row per template.
+
+## What the Template Designer shows for script-made templates
+
+Seen by the user in the desktop client on the test server:
+
+- **Wrong sample image.** The designer shows the Göta Energi page for every
+  script-made template. A template made in the client keeps its sample
+  document as an internal file in `public.ecosimsarchive_internal`; only id 1
+  (`gotaenergi-2023-05.pdf`) exists there. Script-made templates have no such
+  file, so the designer seems to fall back on that one (guess), and "Testen"
+  (test) then runs on the wrong page. Until a real image is set with "Replace
+  image" in the designer, don't trust its test or its boxes.
+- **Missing attributes.** The designer listed only `Kundnummer` and none of the
+  seven attributes made by `create_attribute.py`, although their
+  `public.dynattribute` rows look like `Kundnummer`'s. Guess: the client (or the
+  ConnectionsManager) reads the attribute list when it starts, and it was
+  started before the attributes were made. A full restart of both was not
+  tried. **Don't click OK in the designer in that state:** it may save the
+  template without the attributes it doesn't know (guess).
+

@@ -31,6 +31,19 @@ templates without trouble, then **create the attributes by hand in the client**
 removes both the schema change by our own code and the rewrite of user-made
 templates.
 
+**New findings that change the risks:**
+- Script-made templates have no sample image and the Template Designer shows
+  another template's page for them; the designer may also not know attributes
+  made by script until the client is restarted, and saving there could drop
+  them (guess). Test this on the copy with a client before telling users.
+- The vendor's REST API v2 can create folders and re-classify archived
+  documents (`docs/rest-api.md`, `docs/folders.md`), but it is off by default
+  and switching it on means changing a server property and restarting. It is
+  not a reason to switch it on in production: folders can be created in the
+  client, or by SQL (`tools/create_folder.py --sql`).
+- Removing documents by API only moves them to the trash; no call to delete
+  for good was found.
+
 **Ask the vendor first** whether they offer a template import or a paid service
 for this, and get written approval if you go ahead.
 
