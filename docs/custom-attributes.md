@@ -42,5 +42,5 @@ Templates keep one value slot per attribute, see `template-format.md`.
 - **Order of work:** `create_attribute.py`, then `reencode_templates.py`, then
   `create_template.py`.
 - **Numeric:** a Numeric attribute (`Amount`) filled from a form field over
-  `2 038,43` stored `2`: the value is cut at the first space. Amounts with a
+  `1 234,56` stored `1`: the value is cut at the first space. Amounts with a
   thousands separator therefore need a String attribute.

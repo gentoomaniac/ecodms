@@ -166,7 +166,7 @@ The format is now fully decoded and documented in
 Proof: the scripts created the attribute `Kundnummer` and the template
 `Fortum Test` (since replaced by the spec-driven templates in `tools/templates/`). Its keyword is `Faktura från Fortum`, and it has one OCR field
 over the customer number. A Fortum invoice dropped into the scan folder was then
-archived automatically, with `Kundnummer` = `7087778`.
+archived automatically, with `Kundnummer` = `1234567`.
 
 Facts learned on the way, which correct or extend the notes below:
 
@@ -179,7 +179,7 @@ Facts learned on the way, which correct or extend the notes below:
 - **Still guesses:**
   - what value slots 0 and 2 do (slot 3 is the folder and the main folder follows from it, see `template-format.md`)
   - a few flag and option bytes
-- **Numeric attributes:** in a scripted template a Numeric attribute stores only the text up to the first space (`2 038,43` gives 2), see `custom-attributes.md`.
+- **Numeric attributes:** in a scripted template a Numeric attribute stores only the text up to the first space (`1 234,56` gives 1), see `custom-attributes.md`.
 - **Untested:** multi-page templates.
 - **Templates for the invoice kinds:** see `invoice-analysis.md`; they are generated from `tools/templates/*.json`.
 
@@ -240,7 +240,7 @@ What that template was set up as:
 - Datum: read from a form field with format `yyyy-MM-dd`
 - One form field mapped to the custom attribute `test Text` (String, `dyn_0_1796859425111`). The user also tried a field for `Amount` (Numeric, `dyn_0_1796858630493`), but it didn't work and isn't in the stored blob ("Amount" doesn't occur in it).
 - Auto-archive on, rights for `ecoDMS (ecodms)`
-- Sample page: page 1 of a two-page Göta Energi invoice. On it, the Fakturadatum value `2023-05-05` is at the top right, and the amount `2 196,00` is the Fakturabelopp in the yellow bar. Which box was put around which text in the GUI wasn't recorded exactly.
+- Sample page: page 1 of a two-page Göta Energi invoice. On it, the Fakturadatum value `2022-03-05` is at the top right, and the amount `1 234,00` is the Fakturabelopp in the yellow bar. Which box was put around which text in the GUI wasn't recorded exactly.
 
 ## 5. What is encrypted
 
