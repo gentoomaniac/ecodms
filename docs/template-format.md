@@ -65,8 +65,14 @@ a form field.
 `00 00 01 00 00 01 01 00 01 00 00`. Index 8 is the date column (set in every
 sample); the rest of the fixed part is unknown (guess: which columns the
 template sets; one of them may be "move to archive", the template archives
-documents directly). Each attribute adds `01` if a form field fills it, else
-`00`.
+documents directly). Each attribute adds `01` if a form field fills it or it
+holds a fixed text (verified for both), else `00`.
+
+The date flag (index 8) stays set in the templates made by
+`create_template.py` even when there is no Datum box and the date value is
+empty; the documents then got the scanning day. So the flag does not mean "the
+template reads a date". Guess: it marks the date column as one the template
+sets, and an empty value falls back to today.
 
 ### Roles
 
