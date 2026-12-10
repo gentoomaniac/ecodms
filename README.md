@@ -110,15 +110,25 @@ Felder werden aus der Seite gelesen.
    noch einmal aufrufen.
 3. Ordner und Dokumentenarten in den Einstellungen des Clients anlegen; ihre
    IDs stehen in `classify01.systemordner` und `classify01.documentenart`.
-4. Attribute anlegen: `tools/create_attribute.py`.
-5. Vorlagen schreiben: `tools/create_template.py` (oder ein darauf aufbauender
-   Generator).
+4. Attribute anlegen: `tools/create_attribute.py NAME [String|Numeric]`.
+5. Vorlagen schreiben: `tools/create_template.py` ist ein Beispiel. Es legt die
+   feste Vorlage „Fortum Test“ an (braucht das Attribut `Kundnummer`; Ordner 1
+   und Dokumentenart 2 sind fest eingetragen). Ein eigener Generator baut auf
+   `tools/ecodms_template.py` auf und setzt seine eigenen Werte.
 6. Testen: eine passende PDF nach `~/.cache/ecodms-work/server/scaninput/`
    kopieren. Nach etwa 30 Sekunden steht das Ergebnis in
    `classify01.klassifizierung` (Spalte `changeid` = `ScanInput`).
 
-Vorher immer eine Sicherung ziehen (siehe `docs/ecodms-db-findings.md`,
-Abschnitt 5).
+Vorher immer eine Sicherung der Datenbank machen:
+
+```sh
+podman exec -e PGPASSWORD=eco ecodms-server sh -c \
+  'PG=$(ls -d /usr/lib/postgresql/*/bin | tail -1); $PG/pg_dump -h 127.0.0.1 -p 17002 -U ecosims -Fc ecodms' \
+  > ~/.cache/ecodms-work/backup.dump
+```
+
+Die archivierten Dateien unter `/srv/data` sind nicht Teil dieser Sicherung
+(siehe `docs/ecodms-db-findings.md`, Abschnitt 5).
 
 ### Wichtige Regeln
 
@@ -132,10 +142,11 @@ Abschnitt 5).
   Klassifizierungen.
 - **Feldboxen** werden in Pixeln der Seitengrafik gespeichert (etwa 2,97 Pixel
   pro PDF-Punkt). 1–2 Punkte Rand um den Text lassen.
-- **Neue Vorlagen** wirken ohne Neustart beim nächsten Scan. Bereits
-  archivierte Dokumente werden nicht automatisch neu klassifiziert.
-- **Nur die Testumgebung** beschreiben. In einer echten Installation erst
-  sichern und mit einer Kopie üben.
+- **Neue Vorlagen** wirken ohne Neustart beim nächsten Scan. Ob neue
+  Attribute einen Neustart des Servers brauchen, ist noch nicht geprüft.
+  Bereits archivierte Dokumente werden nicht automatisch neu klassifiziert.
+- **Nur in die Testumgebung schreiben.** Bei einer echten Installation zuerst
+  eine Sicherung machen und mit einer Kopie üben.
 
 ### So weist man einen Agenten an
 
@@ -148,15 +159,15 @@ diese Punkte mit:
 2. **Auf den Werkzeugen aufbauen**, nicht neu erfinden: Vorlagen immer über
    `tools/ecodms_template.py` kodieren und dekodieren. Dessen Tests
    (`python3 -m unittest` in `tools/`) müssen grün bleiben.
-3. **Vor jeder Änderung an der Datenbank sichern** (`pg_dump -Fc`, siehe
-   `docs/ecodms-db-findings.md`).
-4. **Jede Vorlage Ende-zu-Ende prüfen:** passende PDF in den Scaninput-Ordner
+3. **Vor jeder Änderung an der Datenbank sichern** (Befehl siehe oben unter
+   „Benutzung in Kürze“).
+4. **Jede Vorlage vollständig testen:** passende PDF in den Scaninput-Ordner
    legen und in `classify01.klassifizierung` nachsehen, ob jedes Feld den
    richtigen Wert hat und das Dokument nur auf eine Vorlage passt.
 5. **Unbekanntes nicht raten:** Wenn sich ein Teil des Formats nur durch einen
    Vergleich mit dem Client klären lässt, soll der Agent anhalten und genau
-   beschreiben, was im Client anzulegen ist (dann vorher und nachher einen
-   Datenbank-Dump ziehen und vergleichen).
+   beschreiben, was im Client anzulegen ist (dann vorher und nachher eine
+   Sicherung der Datenbank machen und beide vergleichen).
 6. **Neue Erkenntnisse festhalten:** in `docs/`, mit „bestätigt“ oder
    „Vermutung“ markiert.
 
@@ -184,11 +195,11 @@ aufteilen:
 - **Jede Änderung wird geprüft:** Ein eigener Reviewer-Agent liest den Branch
   (nur lesend), prüft die Fakten gegen Code und Datenbank und antwortet mit
   „APPROVED“ oder „CHANGES REQUIRED“ und konkreten Punkten. Erst nach der
-  Freigabe führt der Koordinator den Branch per Fast-Forward in `main` zusammen
-  und pusht.
+  Freigabe führt der Koordinator den Branch in `main` zusammen (per
+  Fast-Forward, also ohne zusätzlichen Merge-Commit) und pusht.
 - **Lange Aufgaben laufen im Hintergrund**, damit die Unterhaltung mit dem
   Menschen weitergeht. Der Koordinator meldet, welches Modell ein Agent nutzt.
-- **Ein guter Auftrag (Brief) enthält:**
+- **Ein guter Auftrag enthält:**
   - das Ziel in einem Satz und wozu es dient
   - welche Dateien zuerst zu lesen sind
   - was schon bekannt ist, und was schon ausgeschlossen wurde
@@ -202,6 +213,6 @@ aufteilen:
   schreiben. Reviewer bekommen nur Lesezugriff. Vor größeren Änderungen wird
   gesichert. Ein Beispiel, warum: `create_attribute.py --help` hat einmal ein
   Attribut namens „--help“ angelegt, während ein Worker lief.
-- **Teure Agenten sparsam einsetzen:** Nur unabhängige Aufgaben parallel
+- **Agenten sparsam einsetzen:** Nur unabhängige Aufgaben parallel
   starten. Den Bericht des Workers nicht doppelt nachprüfen, dafür ist der
   Reviewer da. Kleine Prüfungen macht der Koordinator selbst.
