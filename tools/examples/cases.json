@@ -1,0 +1,16 @@
+[
+  {
+    "pdf": "example-invoice.pdf",
+    "rows": 1,
+    "expect": {
+      "bemerkung": "Example Supplier Rechnung",
+      "Datum": "2024-01-31",
+      "docart": "2",
+      "mainfolder": "1",
+      "Rechnungsnummer": "123456",
+      "Betrag": "1 234,00",
+      "Zeitraum": "any",
+      "Fälligkeitsdatum": "empty"
+    }
+  }
+]
