@@ -88,6 +88,14 @@ podman exec -it -e PGPASSWORD=eco ecodms-server sh -c \
   'PG=$(ls -d /usr/lib/postgresql/*/bin | tail -1); $PG/psql -h 127.0.0.1 -p 17002 -U ecosims ecodms'
 ```
 
+## Folders
+
+`tools/create_folder.py PARENT NAME` creates a subfolder (for example
+`Electricity` / `Fortum`) unless it exists, through the vendor's REST API, or
+with `--sql` by writing the same rows. Template specs name the folder they file
+into. See [docs/folders.md](docs/folders.md) and
+[docs/rest-api.md](docs/rest-api.md).
+
 ## Testing templates against the server
 
 `tools/test_templates.py CASES.json...` drops each document of a case file
@@ -176,7 +184,7 @@ those.
 | `bin/` | Scripts that run the server and the client |
 | `podman/client/` | Client image: Containerfile and tray window config |
 | `tools/` | Python scripts that create custom attributes and templates in the database, test them against the server, and the template codec with its tests |
-| `docs/` | Findings about the ecoDMS database, the template format and custom attributes |
+| `docs/` | Findings about the ecoDMS database, the template format, custom attributes, folders and the REST API |
 
 ## Kurzanleitung (Deutsch)
 
@@ -204,6 +212,8 @@ und `pdftotext` (poppler). Die Tabelle unter „Requirements“ oben nennt die D
    noch einmal aufrufen.
 3. Ordner und Dokumentenarten in den Einstellungen des Clients anlegen; ihre
    IDs stehen in `classify01.systemordner` und `classify01.documentenart`.
+   Unterordner legt `tools/create_folder.py ELTERNORDNER NAME` an (siehe
+   `docs/folders.md`); die Vorlagen nennen den Ordner mit seinem Namen.
 4. Attribute anlegen: `tools/create_attribute.py NAME [String|Numeric]`.
    Danach vorhandene Vorlagen an die neue Attributliste anpassen:
    `tools/reencode_templates.py --dry-run` zeigt, was sich ändert, ohne
@@ -214,8 +224,8 @@ und `pdftotext` (poppler). Die Tabelle unter „Requirements“ oben nennt die D
 5. Vorlagen schreiben: `tools/create_template.py SPEC.json...` baut Vorlagen
    aus JSON-Beschreibungen (Beispiele in `tools/templates/`: Stichwörter,
    Felder mit Position auf der Seite oder fester Text). Die Attribute aus der
-   Beschreibung müssen schon existieren; Ordner 1 und Dokumentenart 2 sind fest
-   eingetragen. Mit `--replace` werden gleichnamige Vorlagen überschrieben. Alle
+   Beschreibung und der Ordner (mit Namen) müssen schon existieren; Dokumentenart 2
+   ist fest eingetragen. Mit `--replace` werden gleichnamige Vorlagen überschrieben. Alle
    Beschreibungen werden zuerst geprüft, dann in einem Schritt geschrieben.
 6. Testen: eine passende PDF nach `~/.cache/ecodms-work/server/scaninput/`
    kopieren. Nach etwa 30 Sekunden steht das Ergebnis in

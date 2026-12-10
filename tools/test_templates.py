@@ -12,7 +12,8 @@ A case file is a JSON list of cases (see tools/examples/cases.json):
           or, if there are several rows, a list with one dict per row in
           order. Names are attributes (resolved through public.dynattribute)
           or built-in columns of classify01.klassifizierung such as bemerkung,
-          docart, mainfolder, folder, cdate. "Datum" means cdate. A value is
+          docart, mainfolder, folder, cdate. "Datum" means cdate. For folder and
+          mainfolder a folder name is turned into its oid (an oid works too). A value is
           a text, "any" (not empty) or "empty".
 
 Each document is copied into the scan input folder and found again in the
@@ -31,6 +32,7 @@ import time
 import uuid
 from pathlib import Path
 
+import folders
 from ecodms_db import run_sql
 
 SCAN_INPUT = Path.home() / ".cache/ecodms-work/server/scaninput"
@@ -75,6 +77,14 @@ def compare(expect, actual, columns):
         ok = bool(value) if expected == "any" else not value if expected == "empty" else value == expected
         results.append((name, expected, value, ok))
     return results
+
+
+def resolve_folder_names(expect, find_folder):
+    """Replace folder names in "folder" and "mainfolder" by oids; anything that isn't a folder name stays (an oid)."""
+    return {
+        name: (find_folder(value) or value) if name in ("folder", "mainfolder") and value not in ("any", "empty") else value
+        for name, value in expect.items()
+    }
 
 
 def column_names():
@@ -193,7 +203,7 @@ def main():
         print(f"  document {document_id}: {len(actual_rows)} row(s), expected {expected_rows}: {'OK' if ok else 'WRONG'}")
         expectations = case["expect"] if isinstance(case["expect"], list) else [case["expect"]] * len(actual_rows)
         for actual, expect in zip(actual_rows, expectations):
-            for name, expected, value, field_ok in compare(expect, actual, columns):
+            for name, expected, value, field_ok in compare(resolve_folder_names(expect, folders.find_folder), actual, columns):
                 print(f"  {name:20} {'OK' if field_ok else 'WRONG':6} {value!r}" + ("" if field_ok else f" (expected {expected!r})"))
                 ok = ok and field_ok
         failed += not ok

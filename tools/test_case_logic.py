@@ -56,6 +56,15 @@ class CompareTest(unittest.TestCase):
         results = test_templates.compare({"Datum": "2020-01-31"}, self.ROW, {**COLUMNS, "Datum": "wrong"})
         self.assertEqual(results, [("Datum", "2020-01-31", "2020-01-31", True)])
 
+    def test_folder_names_become_oids(self):
+        lookup = {"Fortum": "1.2", "Electricity": "1"}.get
+        expect = {"folder": "Fortum", "mainfolder": "Electricity", "docart": "Fortum", "Betrag": "any"}
+        self.assertEqual(
+            test_templates.resolve_folder_names(expect, lookup),
+            {"folder": "1.2", "mainfolder": "1", "docart": "Fortum", "Betrag": "any"},
+        )
+        self.assertEqual(test_templates.resolve_folder_names({"folder": "1.2"}, lookup), {"folder": "1.2"})
+
     def test_mismatches(self):
         expect = {"bemerkung": "Other", "Betrag": "empty", "Zeitraum": "any"}
         results = test_templates.compare(expect, self.ROW, COLUMNS)
