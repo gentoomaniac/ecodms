@@ -20,6 +20,12 @@ class ValidateCaseTest(unittest.TestCase):
         errors = test_templates.validate_case(case, COLUMNS)
         self.assertEqual(len(errors), 2, errors)
 
+    def test_folder_value_must_be_a_string(self):
+        columns = {**COLUMNS, "folder": "folder", "mainfolder": "mainfolder"}
+        for name in ("folder", "mainfolder"):
+            case = {"pdf": "a.pdf", "expect": {name: 1}}
+            self.assertEqual(test_templates.validate_case(case, columns), [f"{name!r}: expected value must be a string"])
+
     def test_case_must_be_an_object(self):
         self.assertEqual(test_templates.validate_case("a.pdf", COLUMNS), ["a case must be a JSON object"])
 
