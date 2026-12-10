@@ -1,14 +1,12 @@
 #!/usr/bin/env python3
 """Create a custom attribute (Zusatzfeld) the way the ecoDMS client does.
 
-Usage: create_attribute.py NAME [String|Numeric]
-
 Adds a public.dynattribute row and a dyn_0_<epoch ms> column. The column goes
 on classify01.klassifizierungstemplate, which klassifizierung and
 vorklassifizierung inherit from. Does nothing if the name exists already.
 """
 
-import sys
+import argparse
 import time
 
 from ecodms_db import run_sql
@@ -42,7 +40,13 @@ def create_attribute(name, datatype):
     return column
 
 
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("name", help="attribute name")
+    parser.add_argument("datatype", nargs="?", default="String", choices=COLUMN_TYPES)
+    args = parser.parse_args()
+    create_attribute(args.name, args.datatype)
+
+
 if __name__ == "__main__":
-    if len(sys.argv) not in (2, 3) or (len(sys.argv) == 3 and sys.argv[2] not in COLUMN_TYPES):
-        raise SystemExit(__doc__)
-    create_attribute(sys.argv[1], sys.argv[2] if len(sys.argv) == 3 else "String")
+    main()
