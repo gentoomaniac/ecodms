@@ -153,7 +153,35 @@ values, rights, keywords and form fields (marked areas).
 folder was archived automatically, with folder and document type from the
 template. Its fixed values (Bemerkung, date) were copied literally.
 
-### Blob format (partly decoded; read with care)
+### Writing them by script (confirmed end to end)
+
+The format is now fully decoded and documented in
+[template-format.md](template-format.md), and attributes in
+[custom-attributes.md](custom-attributes.md). Tools in `tools/`:
+
+- `ecodms_template.py`: decoder and encoder. It round-trips the GUI-made "Gota" template byte for byte, and unit tests check that (`python3 -m unittest` in `tools/`).
+- `create_attribute.py`: creates a custom attribute like the Settings dialog does. It's idempotent by name.
+- `create_template.py`: builds and inserts a template.
+
+Proof: the scripts created the attribute `Kundnummer` and the template
+`Fortum Test`. Its keyword is `Faktura från Fortum`, and it has one OCR field
+over the customer number. A Fortum invoice dropped into the scan folder was then
+archived automatically, with `Kundnummer` = `7087778`.
+
+Facts learned on the way, which correct or extend the notes below:
+
+- **Attribute slots:** a template has one value slot and one flag per custom attribute, in `dynattribute.id` order. Adding an attribute changes the shape of every template, so create the attributes first and build the templates after.
+- **Field kind:** a form field's `kind` is the index of the column it fills. The date is 8, and custom attribute n is 11 + n. A wrong `kind` is silently ignored.
+- **Box geometry:** boxes are stored as width, height, x, y in pixels of the rendered page image, about 2500 / 841.89 ≈ 2.97 px per PDF point. That factor was fitted to the samples, so leave 1–2 points of margin.
+- **Keywords:** each keyword ends with a newline.
+- **Several matches:** a document that matches several templates gets one `klassifizierung` row per template. Keywords therefore have to be specific.
+- **No restart for templates:** a template inserted while the server runs is used by the next scan. Whether a new attribute needs a server restart is untested.
+- **Still guesses:**
+  - which of value slots 0, 2 and 3 is the folder and which the main folder (the script sets all three to the folder id)
+  - a few flag and option bytes
+- **Untested:** Numeric attributes in scripted templates, and multi-page templates.
+
+### Blob format, first observations (superseded by template-format.md)
 
 Source: the GUI-made template "Gota", in four versions.
 - First save: no keywords, 230 bytes.
@@ -191,10 +219,10 @@ base64 characters; decode it with `base64 -d` to get the 881-byte blob.
   - `ffffffff` markers (null `QString`s)
 - **Field GUIDs:** they don't appear anywhere else in the database.
 
-**Next steps for the format:**
-1. Write a decoder and encoder that round-trips this blob byte for byte.
-2. Work out the rectangle units by comparing the doubles with `pdftotext -bbox` positions on the sample PDF.
-3. Prove it by inserting a script-made template, dropping a matching PDF into the scan folder, and checking the archived classification row.
+These next steps are all done: the decoder and encoder exist, the box units
+are known, and the end-to-end proof passed (see "Writing them by script"
+above). Note one correction: the four doubles are width, height, x, y in page
+pixels, not x, y, w, h.
 
 The full stored value of the "Gota" template (the base64 text that sits in
 `userdata.data`), for offline decoding:

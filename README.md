@@ -85,4 +85,5 @@ podman exec -it -e PGPASSWORD=eco ecodms-server sh -c \
 |---|---|
 | `bin/` | Scripts that run the server and the client |
 | `podman/client/` | Client image: Containerfile and tray window config |
-| `docs/` | Findings about the ecoDMS database |
+| `tools/` | Python scripts that create custom attributes and templates in the database, and the template codec with its tests |
+| `docs/` | Findings about the ecoDMS database, the template format and custom attributes |

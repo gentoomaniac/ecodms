@@ -98,10 +98,10 @@ comparing the text the server extracted with `pdftotext -bbox`:
 
 * order is width, height, x, y (x/y = top-left corner);
 * unit is page-image pixels. Taking the page height as 2500 px, the factor is
-  `2500 / 841.89` = 2.969 per PDF point. The factor is a guess fitted to a
-  GUI-made template (it has to lie between 2.970 and 2.985 for the boxes of
-  that template to contain their text), but a box built with it extracted the
-  right text from a Fortum invoice, so it is good enough with a margin of a
+  `2500 / 841.89` = 2.9695 per PDF point. The factor is a guess. For the boxes
+  of the GUI-made template to contain their text it would have to lie between
+  2.970 and 2.985, just above 2.9695; still, a box built with 2.9695 extracted
+  the right text from a Fortum invoice, so it is good enough with a margin of a
   point or two around the text.
 
 ## Using a template
