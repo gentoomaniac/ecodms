@@ -208,7 +208,7 @@ podman exec -e PGPASSWORD=eco ecodms-server sh -c \
 ```
 
 Die archivierten Dateien unter `/srv/data` sind nicht Teil dieser Sicherung
-(siehe `docs/ecodms-db-findings.md`, Abschnitt 5).
+(siehe `docs/ecodms-db-findings.md`, Abschnitte 5 und 6).
 
 ### Wichtige Regeln
 

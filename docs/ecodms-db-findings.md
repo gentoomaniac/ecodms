@@ -240,7 +240,33 @@ What that template was set up as:
 - Auto-archive on, rights for `ecoDMS (ecodms)`
 - Sample page: page 1 of a two-page Göta Energi invoice. On it, the Fakturadatum value `2023-05-05` is at the top right, and the amount `2 196,00` is the Fakturabelopp in the yellow bar. Which box was put around which text in the GUI wasn't recorded exactly.
 
-## 5. Practical notes
+## 5. What is encrypted
+
+Checked on the test server, and confirmed by the vendor manual (24.01, chapter
+35: "Die archivierten Dateien und Dokumente werden sicher verschlüsselt in
+Containern … aufbewahrt"):
+
+| Data | Stored | Readable? |
+|---|---|---|
+| Archived files (PDFs, originals) | In container files under `/srv/data/data/<uuid>`, filled up to about 500 MB each (manual; 18 MB on the test server), not in the database | **No, encrypted.** No PDF markers; the payload blocks are near-random (7.8–8.0 bits/byte), zero-padded at start and end. The OCR store under `/srv/data/ocr/` starts with the same 16-byte header, so probably the same container format (guess) |
+| File references | `public.ecosimsarchive_001.data` / `ecosimsarchive_internal.data`, 188 bytes each | Base64 of `CTN:<token>`. The token is opaque, probably an encrypted pointer into the containers (guess) |
+| User passwords | `public.users.passwort` (16 bytes, base64) | No: hashed or encrypted |
+| Client info | `public.clinfo` (connectionid, info, lastchangedat) | Seen in an earlier dump as base64 blobs that didn't decode to readable text; empty now (guess: rows exist only while clients are connected). Content unknown (guess: per-connection client info) |
+| Client connection profiles | `~/.config/applord gmbh/ecoDMS - Profilemanager.conf` on the client (`isEnc=true`) | No |
+| Client ↔ server traffic | Port 17001 | TLS encrypted (manual, chapter on the server) |
+| **Classifications, folders, document types, custom attributes, templates, settings** | PostgreSQL tables (`classify01.*`, `public.dynattribute`, `classify01.userdata`) | **Yes, plain.** Templates are only base64 encoded, not encrypted; we read and wrote them, and the server used them |
+
+**What this means:**
+- **No effect on writing templates:** the encryption doesn't affect writing
+  attributes and templates.
+- **Restoring files:** the archived files can't be read or restored from the
+  disk outside ecoDMS. Only an ecoDMS backup, or a copy of the whole data folder
+  together with the database, brings them back. A database dump alone never
+  does.
+- **The PostgreSQL password** in the Docker image is the fixed `eco`, and the
+  database is only reachable inside the container.
+
+## 6. Practical notes
 
 - **Scan input folder:** PDFs copied to `/srv/scaninput` are picked up within about 30 s, split at separator pages, OCR'd and matched against templates. Logging goes to stderr with the `ERROR:` prefix even when nothing is wrong.
 - **Inbox:** a matched template with auto-archive files the document directly. Otherwise the document waits for the inbox of a user with `ecoICELogon`.
