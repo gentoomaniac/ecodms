@@ -161,10 +161,10 @@ The format is now fully decoded and documented in
 
 - `ecodms_template.py`: decoder and encoder. It round-trips the GUI-made "Gota" template byte for byte, and unit tests check that (`python3 -m unittest` in `tools/`).
 - `create_attribute.py`: creates a custom attribute like the Settings dialog does. It's idempotent by name.
-- `create_template.py`: builds and inserts a template.
+- `create_template.py`: builds templates from JSON specs and inserts them.
 
 Proof: the scripts created the attribute `Kundnummer` and the template
-`Fortum Test`. Its keyword is `Faktura från Fortum`, and it has one OCR field
+`Fortum Test` (since replaced by the spec-driven templates in `tools/templates/`). Its keyword is `Faktura från Fortum`, and it has one OCR field
 over the customer number. A Fortum invoice dropped into the scan folder was then
 archived automatically, with `Kundnummer` = `7087778`.
 
@@ -175,7 +175,7 @@ Facts learned on the way, which correct or extend the notes below:
 - **Box geometry:** boxes are stored as width, height, x, y in pixels of the rendered page image, about 2500 / 841.89 ≈ 2.97 px per PDF point. That factor was fitted to the samples, so leave 1–2 points of margin.
 - **Keywords:** each keyword ends with a newline.
 - **Several matches:** a document that matches several templates gets one `klassifizierung` row per template. Keywords therefore have to be specific.
-- **No restart for templates:** a template inserted while the server runs is used by the next scan. Whether a new attribute needs a server restart is untested.
+- **No restart:** a template or an attribute added while the server runs is used by the next scan.
 - **Still guesses:**
   - which of value slots 0, 2 and 3 is the folder and which the main folder (the script sets all three to the folder id)
   - a few flag and option bytes

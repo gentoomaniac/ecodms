@@ -188,10 +188,12 @@ und `pdftotext` (poppler). Die Tabelle unter „Requirements“ oben nennt die D
 3. Ordner und Dokumentenarten in den Einstellungen des Clients anlegen; ihre
    IDs stehen in `classify01.systemordner` und `classify01.documentenart`.
 4. Attribute anlegen: `tools/create_attribute.py NAME [String|Numeric]`.
-5. Vorlagen schreiben: `tools/create_template.py` ist ein Beispiel. Es legt die
-   feste Vorlage „Fortum Test“ an (braucht das Attribut `Kundnummer`; Ordner 1
-   und Dokumentenart 2 sind fest eingetragen). Ein eigener Generator baut auf
-   `tools/ecodms_template.py` auf und setzt seine eigenen Werte.
+5. Vorlagen schreiben: `tools/create_template.py SPEC.json...` baut Vorlagen
+   aus JSON-Beschreibungen (Beispiele in `tools/templates/`: Stichwörter,
+   Felder mit Position auf der Seite oder fester Text). Die Attribute aus der
+   Beschreibung müssen schon existieren; Ordner 1 und Dokumentenart 2 sind fest
+   eingetragen. Mit `--replace` werden gleichnamige Vorlagen überschrieben. Alle
+   Beschreibungen werden zuerst geprüft, dann in einem Schritt geschrieben.
 6. Testen: eine passende PDF nach `~/.cache/ecodms-work/server/scaninput/`
    kopieren. Nach etwa 30 Sekunden steht das Ergebnis in
    `classify01.klassifizierung` (Spalte `changeid` = `ScanInput`).

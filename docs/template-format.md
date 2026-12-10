@@ -106,11 +106,13 @@ comparing the text the server extracted with `pdftotext -bbox`:
 
 ## Using a template
 
-`tools/create_template.py` builds and inserts the template `Fortum Test`;
-`tools/create_attribute.py` has to run first. The server reads
-`classify01.userdata` when it classifies: a template inserted while the server
-runs is used by the next scanned document, no restart (verified). Whether a
-new attribute is picked up without a restart was not isolated: the server
-container was restarted once before the first successful field extraction.
+`tools/create_template.py SPEC.json...` builds templates from JSON specs (see
+`tools/templates/` and the docstring of the script) and inserts them, or
+overwrites them with `--replace`. It checks all specs and names first and
+writes all templates in one transaction. `tools/create_attribute.py` has to
+run first for the attributes a spec names. The server reads
+`classify01.userdata` when it classifies: a template or an attribute added
+while the server runs is used by the next scanned document, no restart
+(verified).
 A scanned PDF that matches several templates (all keywords found in
 its OCR text) gets one `classify01.klassifizierung` row per template.

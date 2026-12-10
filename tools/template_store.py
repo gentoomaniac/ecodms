@@ -17,6 +17,12 @@ def attribute_names():
     return [row[0] for row in run_sql("SELECT name FROM public.dynattribute ORDER BY id;")]
 
 
+def stored_names():
+    """Names of all stored templates."""
+    rows = run_sql("SELECT id FROM classify01.userdata WHERE category = :'category';", category=b64(USERDATA_CATEGORY))
+    return {base64.b64decode(row[0]).decode() for row in rows}
+
+
 def load_templates():
     """Return {name: Template} for every stored template."""
     rows = run_sql(
@@ -26,20 +32,21 @@ def load_templates():
     return {base64.b64decode(name).decode(): ecodms_template.decode_stored(data.encode()) for name, data in rows}
 
 
-def save_template(name, template, replace=False):
-    """Insert the template, or overwrite it if `replace`. Returns "created" or "replaced"."""
-    variables = {"id": b64(name), "category": b64(USERDATA_CATEGORY), "data": ecodms_template.encode_stored(template).decode()}
-    exists = run_sql("SELECT 1 FROM classify01.userdata WHERE id = :'id' AND category = :'category';", **variables)
-    if exists and not replace:
-        raise SystemExit(f"template {name!r} exists already, use --replace")
-    if exists:
-        run_sql(
-            "UPDATE classify01.userdata SET data = convert_to(:'data', 'UTF8') WHERE id = :'id' AND category = :'category';",
-            **variables,
+def write_templates(templates):
+    """Insert or overwrite {name: Template}, all in one transaction."""
+    variables = {"category": b64(USERDATA_CATEGORY)}
+    statements = ["BEGIN;"]
+    for number, (name, template) in enumerate(templates.items()):
+        variables[f"id{number}"] = b64(name)
+        variables[f"data{number}"] = ecodms_template.encode_stored(template).decode()
+        statements.append(
+            f"""
+            UPDATE classify01.userdata SET data = convert_to(:'data{number}', 'UTF8')
+                WHERE id = :'id{number}' AND category = :'category';
+            INSERT INTO classify01.userdata (id, category, data)
+                SELECT :'id{number}', :'category', convert_to(:'data{number}', 'UTF8')
+                WHERE NOT EXISTS (SELECT 1 FROM classify01.userdata WHERE id = :'id{number}' AND category = :'category');
+            """
         )
-        return "replaced"
-    run_sql(
-        "INSERT INTO classify01.userdata (id, category, data) VALUES (:'id', :'category', convert_to(:'data', 'UTF8'));",
-        **variables,
-    )
-    return "created"
+    statements.append("COMMIT;")
+    run_sql("\n".join(statements), **variables)

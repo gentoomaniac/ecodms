@@ -1,0 +1,16 @@
+{
+  "name": "Gota",
+  "keywords": ["Göta Energi AB", "Fakturaperiod"],
+  "remark": "Göta Energi Rechnung",
+  "date": {"box": [352.5, 43.5, 405, 55], "format": "yyyy-MM-dd"},
+  "attributes": {
+    "Rechnungsnummer": {"box": [424.5, 43.5, 500, 55]},
+    "Rechnungsdatum": {"box": [352.5, 43.5, 405, 55]},
+    "Fälligkeitsdatum": {"box": [86, 523.1, 142, 535.2]},
+    "Betrag": {"box": [470, 523.1, 565, 535.2]},
+    "Zeitraum": {"box": [134, 202, 238.6, 213.5]},
+    "OCR-Nummer": {"box": [352.5, 67, 452, 78.2]},
+    "Kundnummer": {"box": [502.5, 43.5, 560, 55]},
+    "Lieferant": {"fixed": "Göta Energi"}
+  }
+}
